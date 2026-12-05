@@ -17,18 +17,86 @@ services:
       timeout: 5s
       retries: 10
 
+  minimax-postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${MINIMAX_DB_NAME:-bridge_minimax}
+      POSTGRES_USER: ${MINIMAX_DB_USER:-minimax}
+      POSTGRES_PASSWORD: ${MINIMAX_DB_PASSWORD:-minimax_password}
+    volumes:
+      - minimax-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  kafka:
+    image: apache/kafka:4.2.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx384m
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD", "/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "localhost:9092", "--list"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  minimax:
+    build:
+      context: .
+      dockerfile: minimax-service/Dockerfile
+    depends_on:
+      minimax-postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    environment:
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      MINIMAX_DB_HOST: minimax-postgres
+      MINIMAX_DB_NAME: ${MINIMAX_DB_NAME:-bridge_minimax}
+      MINIMAX_DB_USER: ${MINIMAX_DB_USER:-minimax}
+      MINIMAX_DB_PASSWORD: ${MINIMAX_DB_PASSWORD:-minimax_password}
+      DDS_TT_KIND: small
+      DDS_TT_DEFAULT_MB: 8
+      DDS_TT_LIMIT_MB: 32
+    stop_grace_period: 60s
+
   app:
-    build: .
+    build:
+      context: .
+      dockerfile: protocol-service/Dockerfile
     depends_on:
       postgres:
         condition: service_healthy
+      kafka:
+        condition: service_healthy
+      minimax:
+        condition: service_started
     ports:
       - "8080:8080"
     environment:
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      MINIMAX_GRPC_ADDRESS: minimax:9090
       POSTGRES_HOST: postgres
       POSTGRES_DB: ${POSTGRES_DB:-bridge_protocol_lab}
       POSTGRES_USER: ${POSTGRES_USER:-bridge_lab}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bridge_lab_password}
 
+    stop_grace_period: 60s
+
 volumes:
   pgdata:
+  minimax-pgdata:
+  kafka-data:
