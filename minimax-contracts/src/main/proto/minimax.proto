@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+package bridge.minimax.v1;
+option java_package = "thor.bridgeminimax.grpc";
+option java_multiple_files = true;
+
+service MinimaxService {
+  rpc CalculateMinimax (MinimaxRequest) returns (MinimaxResponse);
+}
+
+message MinimaxRequest {
+  string north = 1;
+  string east = 2;
+  string south = 3;
+  string west = 4;
+}
+
+message Tricks {
+  int32 clubs = 1;
+  int32 diamonds = 2;
+  int32 hearts = 3;
+  int32 spades = 4;
+  int32 no_trump = 5;
+}
+
+message MinimaxResponse {
+  Tricks north = 1;
+  Tricks east = 2;
+  Tricks south = 3;
+  Tricks west = 4;
+}

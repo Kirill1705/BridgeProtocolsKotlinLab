@@ -1,0 +1,13 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-minimax-inbox-outbox
+      author: thor
+      logicalFilePath: db/minimax-inbox-outbox.sql
+      changes:
+        - sqlFile:
+            path: changeset/001-create-minimax-inbox-outbox.sql
+            relativeToChangelogFile: true
+      rollback:
+        - sqlFile:
+            path: changeset/001-drop-minimax-inbox-outbox.sql
+            relativeToChangelogFile: true
