@@ -47,4 +47,10 @@ class BoardEntryController(
     fun getProtocol(
         @PathVariable @Positive boardId: Int,
     ): List<BoardEntryDto> = boardEntryService.getBoardEntries(boardId)
+
+    @GetMapping("/scores")
+    public fun getScoredProtocol(
+        @PathVariable @Positive boardId: Int,
+        @RequestParam countType: String,
+    ): List<BoardEntryResponse.ProtocolRow> = BoardEntryResponse.protocolRows(boardEntryService.getScoredBoardEntries(boardId, countType))
 }

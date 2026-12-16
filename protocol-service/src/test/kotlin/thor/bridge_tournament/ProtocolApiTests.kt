@@ -214,6 +214,34 @@ public class ProtocolApiTests {
             .andExpect(MockMvcResultMatchers.jsonPath("$.countType").value("IMP"))
     }
 
+    @Test
+    public fun readsPersistedEntryScoresInBothModes() {
+        // Arrange
+        val first: String = user("first")
+        val second: String = user("second")
+        val board: Int = board(1)
+        val emptyBoard: Int = board(2)
+        mvc.perform(entryRequest(board, first, "mp", entry("4S", "N", 1))).andExpect(MockMvcResultMatchers.status().isOk())
+        mvc.perform(entryRequest(board, second, "mp", entry("3S", "N", 1))).andExpect(MockMvcResultMatchers.status().isOk())
+        val path = "/api/boards/{board}/entries/scores"
+
+        // Act
+        val mp: ResultActions = mvc.perform(apiGet(path, board).param("countType", "MP"))
+        val imps: ResultActions = mvc.perform(apiGet(path, board).param("countType", "IMP"))
+        val empty: ResultActions = mvc.perform(apiGet(path, emptyBoard).param("countType", "IMP"))
+        val invalid: ResultActions = mvc.perform(apiGet(path, board).param("countType", "unknown"))
+
+        // Assert
+        mp.andExpect(MockMvcResultMatchers.status().isOk()).andExpect(
+            MockMvcResultMatchers.jsonPath<Iterable<Double>>("$[*].duplicatePoints", Matchers.containsInAnyOrder(100.0, 0.0)),
+        )
+        imps.andExpect(MockMvcResultMatchers.status().isOk()).andExpect(
+            MockMvcResultMatchers.jsonPath<Iterable<Double>>("$[*].duplicatePoints", Matchers.containsInAnyOrder(4.0, -4.0)),
+        )
+        empty.andExpect(MockMvcResultMatchers.status().isOk()).andExpect(MockMvcResultMatchers.content().json("[]"))
+        invalid.andExpect(MockMvcResultMatchers.status().isBadRequest())
+    }
+
     @ParameterizedTest
     @ValueSource(strings = ["mp", "imps"])
     @Throws(Exception::class)

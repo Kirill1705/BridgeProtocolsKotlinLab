@@ -1,0 +1,11 @@
+services:
+  postgres:
+    ports: !reset []
+
+  minimax:
+    build: !reset null
+    image: bridge-protocol-lab-minimax:${LAB_IMAGE_TAG:?Set LAB_IMAGE_TAG}
+
+  app:
+    build: !reset null
+    image: bridge-protocol-lab-app:${LAB_IMAGE_TAG:?Set LAB_IMAGE_TAG}

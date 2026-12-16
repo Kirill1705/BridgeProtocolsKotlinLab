@@ -1,3 +1,6 @@
+plugins {
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+}
 rootProject.name = "BridgeProtocolsKotlinLab"
 
 include("protocol-service", "minimax-contracts", "minimax-service")

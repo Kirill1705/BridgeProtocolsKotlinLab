@@ -1,0 +1,31 @@
+name: Deploy backend
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bridge-protocol-lab-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build backend images
+        run: |
+          docker build --file protocol-service/Dockerfile --tag "bridge-protocol-lab-app:$GITHUB_SHA" .
+          docker build --file minimax-service/Dockerfile --tag "bridge-protocol-lab-minimax:$GITHUB_SHA" .
+      - name: Deploy to VPS
+        env:
+          VPS_HOST: 177.1.188.63
+          VPS_USER: ${{ vars.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: bash deploy/from-actions.sh

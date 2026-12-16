@@ -20,4 +20,9 @@ interface BoardEntryService {
     ): PairBoardResult
 
     fun getBoardEntries(boardId: Int): List<BoardEntryDto>
+
+    public fun getScoredBoardEntries(
+        boardId: Int,
+        countType: String,
+    ): Map<BoardEntryDto, Double>
 }

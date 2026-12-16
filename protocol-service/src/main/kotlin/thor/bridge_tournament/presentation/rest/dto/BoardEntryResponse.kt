@@ -17,18 +17,18 @@ data class BoardEntryResponse(
     )
 
     companion object {
-        fun fromDto(result: PairBoardResult): BoardEntryResponse {
-            val protocol =
-                result.protocol.entries
-                    .map { ProtocolRow(it.key, it.value) }
-                    .sortedBy { it.entry.id }
-            return BoardEntryResponse(
+        public fun protocolRows(protocol: Map<BoardEntryDto, Double>): List<ProtocolRow> =
+            protocol.entries
+                .map { ProtocolRow(it.key, it.value) }
+                .sortedBy { it.entry.id }
+
+        fun fromDto(result: PairBoardResult): BoardEntryResponse =
+            BoardEntryResponse(
                 result.entryId,
                 result.countType,
                 result.points,
                 result.duplicatePoints,
-                protocol,
+                protocolRows(result.protocol),
             )
-        }
     }
 }

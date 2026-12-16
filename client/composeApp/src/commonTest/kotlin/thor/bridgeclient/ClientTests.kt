@@ -1,0 +1,263 @@
+package thor.bridgeclient
+
+import androidx.compose.ui.text.AnnotatedString
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.json.Json
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+private const val SERVER = "http://localhost:8080/api"
+private val JsonHeaders = headersOf(HttpHeaders.ContentType, "application/json")
+private val ValidDeal = Deal("AQ95.Q852.KQ4.Q4", "KT4.J3.T9653.A97", "876.AKT97.AJ8.J5", "J32.64.72.KT8632")
+
+public class ClientTests {
+    @Test
+    public fun highlightsDuplicateInBothHands() {
+        val deal: Deal = ValidDeal.copy(east = "AT4.J3.T9653.A97")
+
+        val errors: Map<Direction, String> = deal.errors()
+
+        assertEquals(setOf(Direction.N, Direction.E), errors.keys)
+        assertTrue(ValidDeal.errors().isEmpty())
+    }
+
+    @Test
+    public fun encodesTenAndSignedResultForTheExistingApi() {
+        val draft = EntryDraft(playerId = "player", level = 4, strain = Strain.S, lead = "ct", result = "+1")
+
+        val request: EntryRequest? = draft.request()
+
+        assertEquals(EntryRequest("4S", "N", "c10", 1), request)
+        assertEquals(EntryRequest("pass", result = 0), draft.copy(passed = true).request())
+    }
+
+    @Test
+    public fun opensAnEntryWithTheLowercaseDirectionReturnedByRest() {
+        val entry = Entry("entry", Player("player", "Иван", "Соколов"), "4S", "n", "c10", 1, 450)
+
+        val draft: EntryDraft = EntryDraft.from(entry)
+
+        assertEquals(Direction.N, draft.declarer)
+        assertTrue(draft.request()?.matches(entry) == true)
+        assertEquals(Direction.W, Direction.fromWire("w"))
+    }
+
+    @Test
+    public fun displaysAnExactResultAsEqualsAndSendsZero() {
+        val entry = Entry("entry", Player("player", "Иван", "Соколов"), "4S", "N", null, 0, 420)
+
+        val draft: EntryDraft = EntryDraft.from(entry)
+
+        assertEquals("=", draft.result)
+        assertEquals(0, draft.request()?.result)
+        assertEquals(0, draft.copy(result = "0").request()?.result)
+        assertEquals("Допустимо от -13 до =", draft.copy(level = 7, result = "+1").resultError)
+    }
+
+    @Test
+    public fun preservesLeadOffsetsWhenDisplayingASuitSymbol() {
+        val lead = AnnotatedString(" c10")
+
+        val transformed = LeadNotation.filter(lead)
+
+        assertEquals(" ♣\uFE0E10", transformed.text.text)
+        assertEquals(
+            1,
+            transformed.text.spanStyles
+                .single()
+                .start,
+        )
+        for (index in 0..lead.length) {
+            val displayed: Int = transformed.offsetMapping.originalToTransformed(index)
+            assertEquals(index, transformed.offsetMapping.transformedToOriginal(displayed))
+        }
+    }
+
+    @Test
+    public fun decodesKnownAndUnknownCalculationErrors() {
+        // Arrange
+        val knownResponse = """{"status":"FAILED","error":"TIMEOUT"}"""
+        val unknownResponse = """{"status":"FAILED","error":"NEW_ERROR"}"""
+
+        // Act
+        val known: DealAnalysis = Json.decodeFromString(knownResponse)
+        val unknown: DealAnalysis = Json.decodeFromString(unknownResponse)
+
+        // Assert
+        assertEquals(CalculationError.TIMEOUT, known.error)
+        assertEquals(AnalysisStatus.FAILED, unknown.status)
+        assertNull(unknown.error)
+    }
+
+    @Test
+    public fun distinguishesMissingDealAndPreviewTimeout(): Unit =
+        runTest {
+            val client =
+                BridgeApi(
+                    bridgeHttpClient(MockEngine) {
+                        addHandler { request ->
+                            when (request.url.encodedPath) {
+                                "/api/boards/1/minimax" -> respond("{}", HttpStatusCode.NotFound, JsonHeaders)
+                                "/api/minimax/preview" -> respond("{}", HttpStatusCode.GatewayTimeout, JsonHeaders)
+                                else -> error("Unexpected route: ${request.url}")
+                            }
+                        }
+                    },
+                )
+
+            try {
+                val analysis: DealAnalysis? = client.analysis(SERVER, 1)
+                val failure: ApiFailure = assertFailsWith<ApiFailure> { client.preview(SERVER, ValidDeal) }
+
+                assertNull(analysis)
+                assertEquals(504, failure.status)
+            } finally {
+                client.close()
+            }
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    public fun verifiesAnUnconfirmedCreateByReadingWithoutSendingItTwice(): Unit =
+        runTest {
+            val testDispatcher = StandardTestDispatcher(testScheduler)
+            Dispatchers.setMain(testDispatcher)
+            val requests: MutableList<HttpMethod> = mutableListOf()
+            val saved = """{"id":1,"number":12,"dealer":"W","vulnerable":"NS"}"""
+            val client =
+                BridgeApi(
+                    bridgeHttpClient(MockEngine) {
+                        dispatcher = testDispatcher
+                        addHandler { request ->
+                            when (request.url.encodedPath) {
+                                "/api/boards" -> {
+                                    requests.add(request.method)
+                                    if (request.method == HttpMethod.Post) {
+                                        respond("{}", HttpStatusCode.GatewayTimeout, JsonHeaders)
+                                    } else {
+                                        respond(if (HttpMethod.Post in requests) "[$saved]" else "[]", headers = JsonHeaders)
+                                    }
+                                }
+
+                                "/api/boards/1" -> {
+                                    respond(saved, headers = JsonHeaders)
+                                }
+
+                                "/api/boards/1/entries/scores", "/api/users" -> {
+                                    respond("[]", headers = JsonHeaders)
+                                }
+
+                                else -> {
+                                    error("Unexpected route: ${request.url}")
+                                }
+                            }
+                        }
+                    },
+                )
+
+            try {
+                val model = BridgeViewModel(client, SERVER) {}
+                advanceUntilIdle()
+                model.newBoard()
+                model.editBoardNumber("12")
+
+                model.saveBoard()
+                model.saveBoard()
+                advanceUntilIdle()
+                assertTrue(assertIs<Form.NewBoard>(model.state.value.form).verify)
+                model.verifyBoard()
+                advanceUntilIdle()
+
+                assertEquals(listOf(HttpMethod.Get, HttpMethod.Post, HttpMethod.Get), requests)
+                assertEquals(1, assertIs<Page.Scorecard>(model.state.value.page).board.id)
+            } finally {
+                client.close()
+                Dispatchers.resetMain()
+            }
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    public fun showsServerScoresForAllEntriesAfterRefreshAndReopen(): Unit =
+        runTest {
+            // Arrange
+            val testDispatcher = StandardTestDispatcher(testScheduler)
+            Dispatchers.setMain(testDispatcher)
+            val board = Board(1, 1, "N", "NONE")
+            val first = Entry("1", Player("1", "Анна", "Иванова"), "4S", "N", result = 1, points = 450)
+            val second = Entry("2", Player("2", "Борис", "Петров"), "3S", "N", result = 1, points = 170)
+            val mp: List<ScoredEntry> = listOf(ScoredEntry(first, 100.0), ScoredEntry(second, 0.0))
+            val imps: List<ScoredEntry> = listOf(ScoredEntry(first, 4.0), ScoredEntry(second, -4.0))
+            val modes: MutableList<String> = mutableListOf()
+            val client =
+                BridgeApi(
+                    bridgeHttpClient(MockEngine) {
+                        dispatcher = testDispatcher
+                        addHandler { request ->
+                            val body: String =
+                                when (request.url.encodedPath) {
+                                    "/api/boards" -> Json.encodeToString(listOf(board))
+                                    "/api/boards/1" -> Json.encodeToString(board)
+                                    "/api/users" -> Json.encodeToString(listOf(first.writer, second.writer))
+                                    "/api/boards/1/entries/scores" -> {
+                                        val mode: String = requireNotNull(request.url.parameters["countType"])
+                                        modes.add(mode)
+                                        Json.encodeToString(if (mode == "IMP") imps else mp)
+                                    }
+
+                                    else -> error("Unexpected route: ${request.url}")
+                                }
+                            respond(body, headers = JsonHeaders)
+                        }
+                    },
+                )
+
+            try {
+                val model = BridgeViewModel(client, SERVER) {}
+                advanceUntilIdle()
+
+                // Act
+                model.openBoard(board)
+                advanceUntilIdle()
+                val opened: Protocol? = assertIs<Page.Scorecard>(model.state.value.page).load.value
+                model.selectScoring(ScoringMode.IMP)
+                advanceUntilIdle()
+                val switched: Protocol? = assertIs<Page.Scorecard>(model.state.value.page).load.value
+                model.refreshProtocol()
+                advanceUntilIdle()
+                val refreshed: Protocol? = assertIs<Page.Scorecard>(model.state.value.page).load.value
+                model.back()
+                model.openBoard(board)
+                advanceUntilIdle()
+                val reopened: Protocol? = assertIs<Page.Scorecard>(model.state.value.page).load.value
+
+                // Assert
+                assertEquals(listOf("MP", "IMP", "IMP", "IMP"), modes)
+                assertEquals(ScoringMode.MP, opened?.scoring)
+                assertEquals(mp, opened?.entries)
+                assertEquals(ScoringMode.IMP, switched?.scoring)
+                assertEquals(imps, switched?.entries)
+                assertEquals(switched, refreshed)
+                assertEquals(switched, reopened)
+            } finally {
+                client.close()
+                Dispatchers.resetMain()
+            }
+        }
+}
