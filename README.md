@@ -65,6 +65,7 @@ GitHub Actions запускает деплой при обновлении `main
 | POST | `/boards` | Создать сдачу, вернуть ID и `201` |
 | GET | `/boards` | Все сдачи |
 | GET | `/boards/{boardId}` | Сдача по ID |
+| DELETE | `/boards/{boardId}` | Удалить сдачу вместе с записями протокола и раскладом, `204` |
 | POST | `/boards/{boardId}/deal` | Сохранить полный расклад и поставить расчёт в очередь, `202` |
 | GET | `/boards/{boardId}/minimax` | Статус и результат последнего расчёта |
 | POST | `/minimax/preview` | Рассчитать таблицу взяток сразу, без записи в БД |
@@ -72,6 +73,7 @@ GitHub Actions запускает деплой при обновлении `main
 | POST | `/boards/{boardId}/entries/{userId}/imps` | Записать результат и рассчитать IMP |
 | GET | `/boards/{boardId}/entries` | Записи протокола с очками за контракты |
 | GET | `/boards/{boardId}/entries/scores?countType=MP` | Все записи с зачётными очками. Допустимы `MP` и `IMP` |
+| DELETE | `/boards/{boardId}/entries/{entryId}` | Удалить одну запись из протокола сдачи, `204` |
 
 Тело создания пользователя: `{"username":"player","name":"Иван","surname":"Иванов"}`.
 Создание сдачи: `{"number":1}`.

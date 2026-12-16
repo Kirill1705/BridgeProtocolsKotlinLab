@@ -11,6 +11,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -43,6 +44,10 @@ public fun ClientDialog(
             NewBoardDialog(form, state.submitting, model)
         }
 
+        is Form.Delete -> {
+            DeleteDialog(form, state.submitting, model)
+        }
+
         is Form.ScoreEntry -> {
             val page: Page.Scorecard = state.page as? Page.Scorecard ?: return
             ScoreEntryDialog(
@@ -59,6 +64,40 @@ public fun ClientDialog(
             return
         }
     }
+}
+
+@Composable
+private fun DeleteDialog(
+    form: Form.Delete,
+    busy: Boolean,
+    model: BridgeViewModel,
+) {
+    val entry: Entry? = form.entry
+    val title: String = if (entry == null) "Удалить сдачу №${form.board.number}?" else "Удалить результат?"
+    val description: String =
+        if (entry == null) {
+            "Вместе со сдачей будут удалены её результаты, расклад и таблица взяток."
+        } else {
+            "Запись автора «${entry.writer.fullName}» будет удалена из протокола."
+        }
+    AlertDialog(
+        onDismissRequest = model::back,
+        title = { Text(title) },
+        text = {
+            FormColumn {
+                Text(description)
+                FormFeedback(form.error, busy)
+            }
+        },
+        dismissButton = { TextButton(onClick = model::back, enabled = !busy) { Text("Отмена") } },
+        confirmButton = {
+            Button(
+                onClick = model::deleteConfirmed,
+                enabled = !busy,
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+            ) { Text("Удалить") }
+        },
+    )
 }
 
 @Composable

@@ -58,4 +58,9 @@ class BoardEntryServiceImpl(
             }
         return boardEntryManager.getScoredBoardEntries(boardId, calculator)
     }
+
+    public override fun deleteBoardEntry(
+        boardId: Int,
+        entryId: UUID,
+    ): Unit = boardEntryManager.deleteBoardEntry(boardId, entryId)
 }

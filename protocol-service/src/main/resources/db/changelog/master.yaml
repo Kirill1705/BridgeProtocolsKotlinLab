@@ -32,3 +32,14 @@ databaseChangeLog:
         - sqlFile:
             path: changeset/003-drop-minimax-inbox.sql
             relativeToChangelogFile: true
+  - changeSet:
+      id: 004-cascade-board-entry-deletion
+      author: thor
+      changes:
+        - sqlFile:
+            path: changeset/004-cascade-board-entry-deletion.sql
+            relativeToChangelogFile: true
+      rollback:
+        - sqlFile:
+            path: changeset/004-restore-board-entry-reference.sql
+            relativeToChangelogFile: true

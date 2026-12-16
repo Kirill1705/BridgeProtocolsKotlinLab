@@ -9,4 +9,6 @@ interface BoardRepository {
     fun getById(id: Int): Optional<BoardDto>
 
     fun getAllBoards(): List<BoardDto>
+
+    public fun deleteById(id: Int)
 }

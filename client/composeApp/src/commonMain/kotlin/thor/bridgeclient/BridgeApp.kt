@@ -23,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -193,13 +194,18 @@ private fun ScorecardScreen(
 ) {
     val protocol: Protocol? = page.load.value
     Hero("Сдача №${page.board.number}", boardDetails(page.board)) {
-        Button(
-            onClick = { model.openAnalysis(page.board) },
-            colors =
-                androidx.compose.material3.ButtonDefaults
-                    .buttonColors(containerColor = Wash, contentColor = Felt),
-            enabled = protocol != null,
-        ) { Text("Расклад и минимакс") }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = { model.openAnalysis(page.board) },
+                colors = ButtonDefaults.buttonColors(containerColor = Wash, contentColor = Felt),
+                enabled = protocol != null,
+            ) { Text("Расклад и минимакс") }
+            OutlinedButton(
+                onClick = { model.requestDeletion() },
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Wash),
+                border = BorderStroke(1.dp, Wash),
+            ) { Text("Удалить сдачу") }
+        }
     }
     SectionTitle("Протокол", "Обновить", model::refreshProtocol, !page.load.loading)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -219,7 +225,12 @@ private fun ScorecardScreen(
         PaperCard { Text("Результатов пока нет.", color = Muted) }
     }
     for (scored in protocol.entries.sortedBy { it.entry.writer.fullName }) {
-        EntryRow(scored, protocol.scoring) { model.editEntry(scored.entry) }
+        EntryRow(
+            scored,
+            protocol.scoring,
+            edit = { model.editEntry(scored.entry) },
+            delete = { model.requestDeletion(scored.entry) },
+        )
     }
 }
 
@@ -228,6 +239,7 @@ private fun EntryRow(
     scored: ScoredEntry,
     scoring: ScoringMode,
     edit: () -> Unit,
+    delete: () -> Unit,
 ) {
     val entry: Entry = scored.entry
     PaperCard {
@@ -244,7 +256,10 @@ private fun EntryRow(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Tag("${scoring.label} ${scored.duplicatePoints.toString().removeSuffix(".0")}")
             Box(Modifier.weight(1f))
-            TextButton(onClick = edit) { Text("Исправить") }
+            FlowRow(horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = edit) { Text("Исправить") }
+                TextButton(onClick = delete) { Text("Удалить", color = MaterialTheme.colorScheme.error) }
+            }
         }
     }
 }

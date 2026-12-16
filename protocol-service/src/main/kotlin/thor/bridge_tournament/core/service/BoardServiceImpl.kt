@@ -18,4 +18,6 @@ class BoardServiceImpl(
     override fun getById(boardId: Int): BoardDto = boardRepository.getById(boardId).orElseThrow { BoardNotFoundException(boardId) }
 
     override fun getAllBoards(): List<BoardDto> = boardRepository.getAllBoards()
+
+    public override fun deleteBoard(boardId: Int): Unit = boardRepository.deleteById(boardId)
 }
