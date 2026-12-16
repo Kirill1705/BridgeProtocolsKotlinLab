@@ -260,4 +260,87 @@ public class ClientTests {
                 Dispatchers.resetMain()
             }
         }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    public fun confirmsDeletionAndRefreshesTheProtocolAndBoardList(): Unit =
+        runTest {
+            // Arrange
+            val testDispatcher = StandardTestDispatcher(testScheduler)
+            Dispatchers.setMain(testDispatcher)
+            val board = Board(1, 1, "N", "-")
+            val first = Entry("1", Player("1", "Анна", "Иванова"), "4S", "N", result = 1, points = 450)
+            val second = Entry("2", Player("2", "Борис", "Петров"), "3S", "N", result = 1, points = 170)
+            val original: List<ScoredEntry> = listOf(ScoredEntry(first, 100.0), ScoredEntry(second, 0.0))
+            val remaining: List<ScoredEntry> = listOf(ScoredEntry(first, 50.0))
+            val boardPath = "/api/boards/1"
+            val entryPath = "$boardPath/entries/${second.id}"
+            val deletions: MutableList<String> = mutableListOf()
+            val client =
+                BridgeApi(
+                    bridgeHttpClient(MockEngine) {
+                        dispatcher = testDispatcher
+                        addHandler { request ->
+                            val path: String = request.url.encodedPath
+                            if (request.method == HttpMethod.Delete) {
+                                check(path == entryPath || path == boardPath) { "Unexpected DELETE: $path" }
+                                deletions.add(path)
+                                val status: HttpStatusCode =
+                                    if (deletions.size == 1) HttpStatusCode.ServiceUnavailable else HttpStatusCode.NoContent
+                                return@addHandler respond("", status, JsonHeaders)
+                            }
+
+                            val body: String =
+                                when (path) {
+                                    "/api/boards" -> Json.encodeToString(if (boardPath in deletions) emptyList() else listOf(board))
+                                    boardPath -> Json.encodeToString(board)
+                                    "/api/users" -> Json.encodeToString(listOf(first.writer, second.writer))
+                                    "$boardPath/entries/scores" -> Json.encodeToString(if (deletions.size >= 2) remaining else original)
+                                    else -> error("Unexpected route: ${request.url}")
+                                }
+                            respond(body, headers = JsonHeaders)
+                        }
+                    },
+                )
+
+            try {
+                val model = BridgeViewModel(client, SERVER) {}
+                advanceUntilIdle()
+                model.openBoard(board)
+                advanceUntilIdle()
+
+                // Act
+                model.requestDeletion(second)
+                model.back()
+                model.deleteConfirmed()
+                advanceUntilIdle()
+                val requestsAfterCancel: List<String> = deletions.toList()
+                model.requestDeletion(second)
+                model.deleteConfirmed()
+                model.deleteConfirmed()
+                advanceUntilIdle()
+                val failedForm: Form? = model.state.value.form
+                val afterFailure: Page = model.state.value.page
+                model.deleteConfirmed()
+                advanceUntilIdle()
+                val afterEntryDeletion: Page = model.state.value.page
+                model.requestDeletion()
+                val boardConfirmation: Form? = model.state.value.form
+                model.deleteConfirmed()
+                advanceUntilIdle()
+
+                // Assert
+                assertTrue(requestsAfterCancel.isEmpty())
+                assertTrue(assertIs<Form.Delete>(failedForm).error.orEmpty().isNotBlank())
+                assertEquals(original, assertIs<Page.Scorecard>(afterFailure).load.value?.entries)
+                assertEquals(remaining, assertIs<Page.Scorecard>(afterEntryDeletion).load.value?.entries)
+                assertNull(assertIs<Form.Delete>(boardConfirmation).entry)
+                assertTrue(assertIs<Page.Boards>(model.state.value.page).load.value?.isEmpty() == true)
+                assertNull(model.state.value.form)
+                assertEquals(listOf(entryPath, entryPath, boardPath), deletions)
+            } finally {
+                client.close()
+                Dispatchers.resetMain()
+            }
+        }
 }

@@ -8,4 +8,6 @@ interface BoardService {
     fun getById(boardId: Int): BoardDto
 
     fun getAllBoards(): List<BoardDto>
+
+    public fun deleteBoard(boardId: Int)
 }

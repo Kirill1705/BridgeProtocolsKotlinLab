@@ -23,4 +23,10 @@ class BoardEntryRepositoryImpl(
     override fun save(boardEntry: BoardEntryDto): UUID = requireNotNull(repository.save(mapper.toJpa(boardEntry)).id)
 
     override fun findByBoardId(boardId: Int): List<BoardEntryDto> = repository.findByBoardId(boardId).map(mapper::toDto)
+
+    @Transactional
+    public override fun deleteByBoardIdAndId(
+        boardId: Int,
+        entryId: UUID,
+    ): Unit = repository.deleteEntry(boardId, entryId)
 }

@@ -23,9 +23,12 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.postgresql.PostgreSQLContainer
+import thor.bridge_tournament.core.minimax.SavedDealRepository
 import thor.bridge_tournament.core.port.dto.board.PairBoardResult
 import thor.bridge_tournament.core.port.dto.board.RawBoardEntry
 import thor.bridge_tournament.core.port.input.BoardEntryService
+import thor.bridgeminimax.contracts.CalculationError
+import thor.bridgeminimax.contracts.CalculationFinished
 import java.util.UUID
 import java.util.function.Supplier
 
@@ -41,6 +44,9 @@ public class ProtocolApiTests {
 
     @Autowired
     private lateinit var boardEntryService: BoardEntryService
+
+    @Autowired
+    private lateinit var deals: SavedDealRepository
 
     @BeforeEach
     fun clearDatabase() {
@@ -240,6 +246,83 @@ public class ProtocolApiTests {
         )
         empty.andExpect(MockMvcResultMatchers.status().isOk()).andExpect(MockMvcResultMatchers.content().json("[]"))
         invalid.andExpect(MockMvcResultMatchers.status().isBadRequest())
+    }
+
+    @Test
+    public fun deletesOnlyTheRequestedEntryAndRecalculatesScores() {
+        // Arrange
+        val first: String = user("first")
+        val second: String = user("second")
+        val boardId: Int = board(1)
+        val otherBoardId: Int = board(2)
+        mvc.perform(entryRequest(boardId, first, "mp", entry("4S", "N", 1))).andExpect(MockMvcResultMatchers.status().isOk())
+        val saved: MvcResult =
+            mvc
+                .perform(entryRequest(boardId, second, "mp", entry("3S", "N", 1)))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andReturn()
+        val entryId: String = JsonPath.read(saved.response.contentAsString, "$.entryId")
+        val entryPath = "/api/boards/{board}/entries/{entry}"
+
+        // Act
+        val wrongBoard: ResultActions = mvc.perform(apiDelete(entryPath, otherBoardId, entryId))
+        val before: ResultActions = mvc.perform(apiGet("/api/boards/{board}/entries", boardId))
+        val deleted: ResultActions = mvc.perform(apiDelete(entryPath, boardId, entryId))
+        val repeated: ResultActions = mvc.perform(apiDelete(entryPath, boardId, entryId))
+        val remaining: ResultActions = mvc.perform(apiGet("/api/boards/{board}/entries/scores", boardId).param("countType", "MP"))
+
+        // Assert
+        wrongBoard.andExpect(MockMvcResultMatchers.status().isNoContent())
+        before.andExpect(MockMvcResultMatchers.jsonPath("$.length()").value(2))
+        deleted.andExpect(MockMvcResultMatchers.status().isNoContent())
+        repeated.andExpect(MockMvcResultMatchers.status().isNoContent())
+        remaining
+            .andExpect(MockMvcResultMatchers.status().isOk())
+            .andExpect(MockMvcResultMatchers.jsonPath("$.length()").value(1))
+            .andExpect(MockMvcResultMatchers.jsonPath("$[0].entry.writer.id").value(first))
+            .andExpect(MockMvcResultMatchers.jsonPath("$[0].duplicatePoints").value(50.0))
+    }
+
+    @Test
+    public fun deletesBoardWithItsResultsAndIgnoresLateMinimaxResult() {
+        // Arrange
+        val writer: String = user("writer")
+        val boardId: Int = board(1)
+        val otherBoardId: Int = board(2)
+        mvc.perform(entryRequest(boardId, writer, "mp", entry("4S", "N", 1))).andExpect(MockMvcResultMatchers.status().isOk())
+        mvc.perform(entryRequest(otherBoardId, writer, "mp", entry("3S", "N", 1))).andExpect(MockMvcResultMatchers.status().isOk())
+        val saved: MvcResult =
+            mvc
+                .perform(
+                    apiPost("/api/boards/{board}/deal", boardId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(
+                            """
+                            {"north":"AQ95.Q852.KQ4.Q4","east":"KT4.J3.T9653.A97","south":"876.AKT97.AJ8.J5","west":"J32.64.72.KT8632"}
+                            """.trimIndent(),
+                        ),
+                ).andExpect(MockMvcResultMatchers.status().isAccepted())
+                .andReturn()
+        val revision: UUID = UUID.fromString(JsonPath.read<String>(saved.response.contentAsString, "$.revision"))
+
+        // Act
+        val deleted: ResultActions = mvc.perform(apiDelete("/api/boards/{board}", boardId))
+        val repeated: ResultActions = mvc.perform(apiDelete("/api/boards/{board}", boardId))
+        deals.saveResult(CalculationFinished(boardId, revision, null, CalculationError.TIMEOUT))
+        val gone: ResultActions = mvc.perform(apiGet("/api/boards/{board}", boardId))
+        val analysis: ResultActions = mvc.perform(apiGet("/api/boards/{board}/minimax", boardId))
+        val remaining: ResultActions = mvc.perform(apiGet("/api/boards/{board}/entries", otherBoardId))
+
+        // Assert
+        deleted.andExpect(MockMvcResultMatchers.status().isNoContent())
+        repeated.andExpect(MockMvcResultMatchers.status().isNoContent())
+        gone.andExpect(MockMvcResultMatchers.status().isNotFound())
+        analysis.andExpect(MockMvcResultMatchers.status().isNotFound())
+        remaining
+            .andExpect(MockMvcResultMatchers.status().isOk())
+            .andExpect(MockMvcResultMatchers.jsonPath("$.length()").value(1))
+        Assertions.assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM board_entries", Int::class.java))
+        Assertions.assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM board_deals", Int::class.java))
     }
 
     @ParameterizedTest
@@ -625,6 +708,11 @@ public class ProtocolApiTests {
         path: String,
         vararg variables: Any?,
     ): MockHttpServletRequestBuilder = MockMvcRequestBuilders.post(path, *variables).contextPath("/api")
+
+    private fun apiDelete(
+        path: String,
+        vararg variables: Any?,
+    ): MockHttpServletRequestBuilder = MockMvcRequestBuilders.delete(path, *variables).contextPath("/api")
 
     private fun entry(
         contract: String,

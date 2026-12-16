@@ -6,6 +6,7 @@ import io.ktor.client.engine.HttpClientEngineConfig
 import io.ktor.client.engine.HttpClientEngineFactory
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
@@ -75,6 +76,13 @@ public class BridgeApi(
         number: Int,
     ): Int = send("$server/boards", BoardRequest(number))
 
+    public suspend fun deleteBoard(
+        server: String,
+        boardId: Int,
+    ) {
+        client.delete("$server/boards/$boardId").checked()
+    }
+
     public suspend fun protocol(
         server: String,
         id: Int,
@@ -100,6 +108,14 @@ public class BridgeApi(
         entry: EntryRequest,
         scoring: ScoringMode,
     ): List<ScoredEntry> = send<EntryRequest, EntryWriteResponse>("$server/boards/$id/entries/$player/${scoring.writePath}", entry).protocol
+
+    public suspend fun deleteEntry(
+        server: String,
+        boardId: Int,
+        entryId: String,
+    ) {
+        client.delete("$server/boards/$boardId/entries/$entryId").checked()
+    }
 
     public suspend fun analysis(
         server: String,

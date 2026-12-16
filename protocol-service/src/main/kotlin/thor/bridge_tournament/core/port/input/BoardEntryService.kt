@@ -25,4 +25,9 @@ interface BoardEntryService {
         boardId: Int,
         countType: String,
     ): Map<BoardEntryDto, Double>
+
+    public fun deleteBoardEntry(
+        boardId: Int,
+        entryId: UUID,
+    )
 }

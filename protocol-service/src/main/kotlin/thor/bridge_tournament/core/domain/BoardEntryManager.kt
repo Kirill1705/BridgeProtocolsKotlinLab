@@ -77,6 +77,11 @@ class BoardEntryManager(
         return calculateScores(boardId, calculator)
     }
 
+    public fun deleteBoardEntry(
+        boardId: Int,
+        entryId: UUID,
+    ): Unit = boardEntryRepository.deleteByBoardIdAndId(boardId, entryId)
+
     private fun calculateScores(
         boardId: Int,
         calculator: BoardCalculator,

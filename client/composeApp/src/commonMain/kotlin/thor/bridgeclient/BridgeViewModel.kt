@@ -64,7 +64,10 @@ public class BridgeViewModel(
     }
 
     public fun loadBoards() {
-        if (state.value.submitting) return
+        if (!state.value.submitting) showBoards()
+    }
+
+    private fun showBoards() {
         val previous: List<Board>? = (state.value.page as? Page.Boards)?.load?.value
         mutableState.update { it.copy(page = Page.Boards(Load(previous)), form = null) }
         val server: String = state.value.server
@@ -132,6 +135,35 @@ public class BridgeViewModel(
     public fun refreshProtocol() {
         val page: Page.Scorecard = state.value.page as? Page.Scorecard ?: return
         if (!state.value.submitting) refreshProtocol(page.board.id)
+    }
+
+    public fun requestDeletion(entry: Entry? = null) {
+        val current: ClientState = state.value
+        val page: Page.Scorecard = current.page as? Page.Scorecard ?: return
+        if (current.submitting || current.form != null) return
+        mutableState.update { it.copy(form = Form.Delete(page.board, entry)) }
+    }
+
+    public fun deleteConfirmed() {
+        val current: ClientState = state.value
+        val form: Form.Delete = current.form as? Form.Delete ?: return
+        submit(
+            onError = { error ->
+                val description: String =
+                    if (uncertain(error)) "Сервер не подтвердил удаление. Можно повторить запрос." else message(error)
+                updateForm<Form.Delete> { it.copy(error = description) }
+            },
+        ) {
+            val entry: Entry? = form.entry
+            if (entry == null) {
+                api.deleteBoard(current.server, form.board.id)
+                showBoards()
+            } else {
+                api.deleteEntry(current.server, form.board.id, entry.id)
+                mutableState.update { it.copy(form = null, page = Page.Scorecard(form.board)) }
+                refreshProtocol(form.board.id)
+            }
+        }
     }
 
     public fun selectScoring(scoring: ScoringMode) {

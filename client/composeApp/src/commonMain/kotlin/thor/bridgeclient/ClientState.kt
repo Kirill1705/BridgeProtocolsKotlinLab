@@ -51,6 +51,12 @@ public sealed interface Form {
         public val address: String,
         public val error: String? = null,
     ) : Form
+
+    public data class Delete(
+        public val board: Board,
+        public val entry: Entry?,
+        public val error: String? = null,
+    ) : Form
 }
 
 public data class ClientState(

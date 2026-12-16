@@ -13,4 +13,9 @@ interface BoardEntryRepository {
     fun save(boardEntry: BoardEntryDto): UUID
 
     fun findByBoardId(boardId: Int): List<BoardEntryDto>
+
+    public fun deleteByBoardIdAndId(
+        boardId: Int,
+        entryId: UUID,
+    )
 }
