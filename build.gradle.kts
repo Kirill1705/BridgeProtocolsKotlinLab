@@ -1,5 +1,4 @@
 plugins {
-    kotlin("jvm") version "2.4.20" apply false
     kotlin("plugin.spring") version "2.4.20" apply false
     kotlin("plugin.jpa") version "2.4.20" apply false
     kotlin("plugin.allopen") version "2.4.20" apply false
@@ -7,6 +6,7 @@ plugins {
     id("org.jlleitschuh.gradle.ktlint") version "14.0.1"
     id("com.google.protobuf") version "0.9.6" apply false
     id("org.springframework.boot") version "4.0.8" apply false
+    kotlin("jvm") version "2.5.0"
 }
 
 allprojects {
@@ -33,4 +33,10 @@ allprojects {
             }
         }
     }
+}
+dependencies {
+    testImplementation(kotlin("test"))
+}
+kotlin {
+    jvmToolchain(8)
 }

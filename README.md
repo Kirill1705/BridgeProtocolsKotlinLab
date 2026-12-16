@@ -16,10 +16,40 @@ API: `http://localhost:8080/api`.
 
 Проверки с JDK 25 и Docker: `./gradlew test ktlintCheck`.
 В IntelliJ IDEA откройте корень репозитория как Gradle-проект с JDK 25.
+Конфигурация **Backend** в меню Run (`Alt+Shift+F10`) запускает весь Docker Compose. Логи сервисов видны в окне Run.
 
 - `protocol-service` — REST, протоколы и PostgreSQL.
 - `minimax-service` — расчёт DDS, приём заданий Kafka и сервер gRPC.
 - `minimax-contracts` — форматы событий и общий контракт gRPC.
+
+## Деплой на VPS
+
+GitHub Actions запускает деплой при обновлении `main`, в том числе после мёрджа PR.
+Образы собираются на GitHub, передаются по SSH и запускаются отдельным Compose-проектом на `177.1.188.63:8080`.
+
+Для первого запуска добавьте переменную Actions `VPS_USER` с именем пользователя VPS,
+у которого есть доступ к Docker Compose, и секрет `VPS_SSH_KEY` с приватным ключом для этого пользователя.
+Публичный ключ должен быть в его `authorized_keys`. На сервере также нужен `openssl`.
+При первом запуске пароли PostgreSQL генерируются и сохраняются в `~/.local/share/bridge-protocol-lab/.env`.
+
+## Клиент для Android и Desktop
+
+Запустите backend по инструкции выше. Клиент — отдельный Gradle-проект в `client/`. Используйте JDK 21 и Android SDK Platform 36. Путь к SDK можно указать через `ANDROID_HOME` или выбрать его в Android Studio.
+
+В IntelliJ IDEA откройте корень репозитория и выберите **Android APK** или **Desktop** в меню Run (`Alt+Shift+F10`). Первая конфигурация собирает APK, вторая открывает Desktop-клиент. Для сборки APK можно также указать `sdk.dir` в локальном файле `client/local.properties`.
+
+- **Desktop.** В папке `client/` выполните `./gradlew :composeApp:run`. По умолчанию клиент подключается к `http://localhost:8080/api`.
+- **Android.** Откройте `client/` в Android Studio и запустите конфигурацию `androidApp` на телефоне или эмуляторе. Для сборки APK из `client/` выполните `./gradlew :androidApp:assembleDebug`. Файл появится в `androidApp/build/outputs/apk/debug/androidApp-debug.apk`. Адрес для стандартного Android Emulator — `http://10.0.2.2:8080/api`. На телефоне нажмите **Сервер** и введите адрес компьютера в той же локальной сети, например `http://192.168.1.25:8080/api`.
+
+Вход в аккаунт не требуется. Чтобы добавить тестовых игроков, после запуска backend выполните из корня проекта `python3 scripts/seed-demo-users.py`. Повторный запуск пропустит существующих игроков. Для удалённого backend передайте его базовый URL с `/api` первым аргументом.
+
+Сценарии и ручная проверка ошибок описаны в [USE_CASES.md](USE_CASES.md). Скриншоты находятся в [screens/](screens/).
+
+Проверки клиента из `client/`:
+
+```sh
+./gradlew :composeApp:desktopTest :androidApp:assembleDebug ktlintCheck
+```
 
 ## Ручки
 
@@ -40,7 +70,8 @@ API: `http://localhost:8080/api`.
 | POST | `/minimax/preview` | Рассчитать таблицу взяток сразу, без записи в БД |
 | POST | `/boards/{boardId}/entries/{userId}/mp` | Записать результат и рассчитать MP |
 | POST | `/boards/{boardId}/entries/{userId}/imps` | Записать результат и рассчитать IMP |
-| GET | `/boards/{boardId}/entries` | Протокол сдачи |
+| GET | `/boards/{boardId}/entries` | Записи протокола с очками за контракты |
+| GET | `/boards/{boardId}/entries/scores?countType=MP` | Все записи с зачётными очками. Допустимы `MP` и `IMP` |
 
 Тело создания пользователя: `{"username":"player","name":"Иван","surname":"Иванов"}`.
 Создание сдачи: `{"number":1}`.

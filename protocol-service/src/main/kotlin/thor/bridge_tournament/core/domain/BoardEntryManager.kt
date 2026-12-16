@@ -1,5 +1,6 @@
 package thor.bridge_tournament.core.domain
 
+import thor.bridge_tournament.core.domain.board.BoardEntry
 import thor.bridge_tournament.core.domain.tournament.BoardCalculator
 import thor.bridge_tournament.core.exception.BoardNotFoundException
 import thor.bridge_tournament.core.mapping.BoardEntryMapper
@@ -53,8 +54,7 @@ class BoardEntryManager(
                 ),
             )
         val newBoardEntryId = boardEntryRepository.save(BoardEntryMapper.toDto(boardEntry))
-        val entries = boardEntryRepository.findByBoardId(boardId).map(BoardEntryMapper::fromDto)
-        val results = calculator.calculate(entries).mapKeys { BoardEntryMapper.toDto(it.key) }
+        val results = calculateScores(boardId, calculator)
         return PairBoardResult(
             newBoardEntryId,
             countType,
@@ -64,11 +64,24 @@ class BoardEntryManager(
         )
     }
 
-    fun getBoardEntries(boardId: Int): List<BoardEntryDto> {
+    public fun getBoardEntries(boardId: Int): List<BoardEntryDto> {
         boardRepository.getById(boardId).orElseThrow { BoardNotFoundException(boardId) }
-        return boardEntryRepository
-            .findByBoardId(boardId)
-            .map(BoardEntryMapper::fromDto)
-            .map(BoardEntryMapper::toDto)
+        return findBoardEntries(boardId).map(BoardEntryMapper::toDto)
     }
+
+    public fun getScoredBoardEntries(
+        boardId: Int,
+        calculator: BoardCalculator,
+    ): Map<BoardEntryDto, Double> {
+        boardRepository.getById(boardId).orElseThrow { BoardNotFoundException(boardId) }
+        return calculateScores(boardId, calculator)
+    }
+
+    private fun calculateScores(
+        boardId: Int,
+        calculator: BoardCalculator,
+    ): Map<BoardEntryDto, Double> = calculator.calculate(findBoardEntries(boardId)).mapKeys { BoardEntryMapper.toDto(it.key) }
+
+    private fun findBoardEntries(boardId: Int): List<BoardEntry> =
+        boardEntryRepository.findByBoardId(boardId).map(BoardEntryMapper::fromDto)
 }

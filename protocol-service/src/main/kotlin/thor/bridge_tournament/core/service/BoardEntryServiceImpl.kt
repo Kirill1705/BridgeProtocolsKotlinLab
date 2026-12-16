@@ -1,6 +1,7 @@
 package thor.bridge_tournament.core.service
 
 import thor.bridge_tournament.core.domain.BoardEntryManager
+import thor.bridge_tournament.core.domain.tournament.BoardCalculator
 import thor.bridge_tournament.core.domain.tournament.CountType
 import thor.bridge_tournament.core.domain.tournament.ImpTranslationScale
 import thor.bridge_tournament.core.domain.tournament.MedianImpsCalculator
@@ -45,4 +46,16 @@ class BoardEntryServiceImpl(
     }
 
     override fun getBoardEntries(boardId: Int): List<BoardEntryDto> = boardEntryManager.getBoardEntries(boardId)
+
+    public override fun getScoredBoardEntries(
+        boardId: Int,
+        countType: String,
+    ): Map<BoardEntryDto, Double> {
+        val calculator: BoardCalculator =
+            when (CountType.fromStandardName(countType)) {
+                CountType.MP -> MpBoardCalculator()
+                CountType.MEDIAN_IMPS -> MedianImpsCalculator(ImpTranslationScale.createDefault())
+            }
+        return boardEntryManager.getScoredBoardEntries(boardId, calculator)
+    }
 }
