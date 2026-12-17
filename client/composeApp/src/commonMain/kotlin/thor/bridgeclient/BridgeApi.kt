@@ -24,6 +24,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 private const val REQUEST_TIMEOUT_MS = 18_000L
+private const val API_PATH = "/api"
+private const val HTTP_PREFIX = "http://"
+private const val HOST_LABEL = "[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?"
+private val ServerEndpointPattern = Regex("""($HOST_LABEL(?:\.$HOST_LABEL)*\.?|\[[0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*\]):([0-9]+)""")
 const val SERVER_PREFERENCE_KEY: String = "server"
 
 fun <T : HttpClientEngineConfig> bridgeHttpClient(
@@ -42,14 +46,28 @@ fun <T : HttpClientEngineConfig> bridgeHttpClient(
         }
     }
 
-fun serverAddress(input: String): String? {
+internal fun serverAddress(input: String): String? {
+    val match: MatchResult = ServerEndpointPattern.matchEntire(input.trim()) ?: return null
+    val host: String = match.groupValues[1]
+    val port: Int = match.groupValues[2].toIntOrNull() ?: return null
+    return if (port in 1..65535) "$HTTP_PREFIX$host:$port$API_PATH" else null
+}
+
+internal fun serverEndpoint(server: String): String {
+    val url: Url = Url(server)
+    val host: String = if (':' in url.host && !url.host.startsWith('[')) "[${url.host}]" else url.host
+    return "$host:${url.port}"
+}
+
+internal fun configuredServerAddress(input: String): String? {
+    serverAddress(input)?.let { return it }
     val value: String = input.trim().trimEnd('/')
-    if ((!value.startsWith("http://") && !value.startsWith("https://")) || value.any { it.isWhitespace() || it in "?#@" }) {
+    if ((!value.startsWith(HTTP_PREFIX) && !value.startsWith("https://")) || value.any { it.isWhitespace() || it in "?#@" }) {
         return null
     }
     val authority: String = value.substringAfter("://").substringBefore('/')
     if (authority.isBlank() || runCatching { Url(value).host }.getOrNull().isNullOrBlank()) return null
-    return if ('/' in value.substringAfter("://")) value else "$value/api"
+    return if ('/' in value.substringAfter("://")) value else "$value$API_PATH"
 }
 
 class ApiFailure(

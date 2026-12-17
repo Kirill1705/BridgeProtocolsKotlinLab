@@ -44,7 +44,7 @@ class BridgeViewModel(
     }
 
     fun openConnection() {
-        if (!state.value.submitting) mutableState.update { it.copy(form = Form.Connection(it.server)) }
+        if (!state.value.submitting) mutableState.update { it.copy(form = Form.Connection(serverEndpoint(it.server))) }
     }
 
     fun editAddress(value: String) {
@@ -53,11 +53,14 @@ class BridgeViewModel(
 
     fun connect() {
         val form: Form.Connection = state.value.form as? Form.Connection ?: return
-        val address: String? = serverAddress(form.address)
-        if (address == null) {
-            updateForm<Form.Connection> { it.copy(error = "Укажите адрес с http:// или https://") }
+        val newServer: String? = serverAddress(form.address)
+        if (newServer == null) {
+            updateForm<Form.Connection> { it.copy(error = "Введите адрес и порт в формате адрес:порт.") }
             return
         }
+        val currentServer: String = state.value.server
+        val sameEndpoint: Boolean = serverEndpoint(newServer).equals(serverEndpoint(currentServer), ignoreCase = true)
+        val address: String = if (sameEndpoint) currentServer else newServer
         rememberServer(address)
         mutableState.update { ClientState(address, scoring = it.scoring) }
         loadBoards()

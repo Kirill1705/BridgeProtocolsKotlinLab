@@ -27,7 +27,7 @@ fun main(): Unit =
                     viewModelFactory {
                         initializer {
                             val preferences: Preferences = Preferences.userNodeForPackage(BridgeViewModel::class.java)
-                            val configured: String? = System.getenv("BRIDGE_API_URL")?.let(::serverAddress)
+                            val configured: String? = System.getenv("BRIDGE_API_URL")?.let(::configuredServerAddress)
                             val address: String = configured ?: preferences.get(SERVER_PREFERENCE_KEY, DEFAULT_SERVER)
                             BridgeViewModel(BridgeApi(bridgeHttpClient(CIO)), address) { preferences.put(SERVER_PREFERENCE_KEY, it) }
                         }

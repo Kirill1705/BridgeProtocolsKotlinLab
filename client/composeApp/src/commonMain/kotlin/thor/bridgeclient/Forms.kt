@@ -91,13 +91,19 @@ private fun DeleteDialog(
                 FormFeedback(form.error, busy)
             }
         },
-        dismissButton = { TextButton(onClick = model::back, enabled = !busy) { Text(CANCEL_LABEL) } },
+        dismissButton = { WarningButton(CANCEL_LABEL, model::back, enabled = !busy) },
         confirmButton = {
-            Button(
+            WarningButton(
+                label = "Удалить",
                 onClick = model::deleteConfirmed,
                 enabled = !busy,
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-            ) { Text("Удалить") }
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
+                contentPadding = ButtonDefaults.ContentPadding,
+            )
         },
     )
 }
@@ -116,15 +122,15 @@ private fun ConnectionDialog(
                     value = form.address,
                     onValueChange = model::editAddress,
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("URL backend") },
+                    label = { Text("Адрес и порт") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                     isError = form.error != null,
-                    supportingText = { Text(form.error ?: "Например: http://192.168.1.25:8080/api") },
+                    supportingText = { Text(form.error ?: "Например, 192.168.1.25:8080") },
                 )
             }
         },
-        dismissButton = { TextButton(onClick = model::back) { Text(CANCEL_LABEL) } },
+        dismissButton = { WarningButton(CANCEL_LABEL, model::back) },
         confirmButton = { Button(onClick = model::connect) { Text("Подключиться") } },
     )
 }
@@ -154,7 +160,7 @@ private fun NewBoardDialog(
                 FormFeedback(form.error, busy)
             }
         },
-        dismissButton = { TextButton(onClick = model::back, enabled = !busy) { Text(CANCEL_LABEL) } },
+        dismissButton = { WarningButton(CANCEL_LABEL, model::back, enabled = !busy) },
         confirmButton = {
             if (form.verify) {
                 Button(onClick = model::verifyBoard, enabled = !busy) { Text("Проверить список") }
@@ -178,7 +184,15 @@ private fun ScoreEntryDialog(
             title = { Text("Заменить результат?") },
             text = { Text("В протоколе уже есть запись этого игрока. Сохранить изменения?") },
             dismissButton = { TextButton(onClick = model::cancelEntryConfirmation, enabled = !busy) { Text("Назад") } },
-            confirmButton = { Button(onClick = model::saveEntry, enabled = !busy) { Text("Заменить") } },
+            confirmButton = {
+                WarningButton(
+                    label = "Заменить",
+                    onClick = model::saveEntry,
+                    enabled = !busy,
+                    colors = ButtonDefaults.buttonColors(),
+                    contentPadding = ButtonDefaults.ContentPadding,
+                )
+            },
         )
         return
     }
@@ -191,7 +205,7 @@ private fun ScoreEntryDialog(
                 FormFeedback(form.error, busy)
             }
         },
-        dismissButton = { TextButton(onClick = model::back, enabled = !busy) { Text(CANCEL_LABEL) } },
+        dismissButton = { WarningButton(CANCEL_LABEL, model::back, enabled = !busy) },
         confirmButton = {
             if (form.verify) {
                 Button(onClick = model::verifyEntry, enabled = !busy) { Text("Проверить протокол") }

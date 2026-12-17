@@ -38,8 +38,10 @@ GitHub Actions запускает деплой при обновлении `main
 
 В IntelliJ IDEA откройте корень репозитория и выберите **Android APK** или **Desktop** в меню Run (`Alt+Shift+F10`). Первая конфигурация собирает APK, вторая открывает Desktop-клиент. Для сборки APK можно также указать `sdk.dir` в локальном файле `client/local.properties`.
 
-- **Desktop.** В папке `client/` выполните `./gradlew :composeApp:run`. По умолчанию клиент подключается к `http://localhost:8080/api`.
-- **Android.** Откройте `client/` в Android Studio и запустите конфигурацию `androidApp` на телефоне или эмуляторе. Для сборки APK из `client/` выполните `./gradlew :androidApp:assembleDebug`. Файл появится в `androidApp/build/outputs/apk/debug/androidApp-debug.apk`. Адрес для стандартного Android Emulator — `http://10.0.2.2:8080/api`. На телефоне нажмите **Сервер** и введите адрес компьютера в той же локальной сети, например `http://192.168.1.25:8080/api`.
+- **Desktop.** В папке `client/` выполните `./gradlew :composeApp:run`. Адрес сервера по умолчанию — `localhost:8080`.
+- **Android.** Откройте `client/` в Android Studio и запустите конфигурацию `androidApp` на телефоне или эмуляторе. Для сборки APK из `client/` выполните `./gradlew :androidApp:assembleDebug`. Файл появится в `androidApp/build/outputs/apk/debug/androidApp-debug.apk`. Адрес для стандартного Android Emulator — `10.0.2.2:8080`.
+
+Для подключения к другому серверу нажмите **Сервер** и введите адрес и порт, например `192.168.1.25:8080`.
 
 Вход в аккаунт не требуется. Чтобы добавить тестовых игроков, после запуска backend выполните из корня проекта `python3 scripts/seed-demo-users.py`. Повторный запуск пропустит существующих игроков. Для удалённого backend передайте его базовый URL с `/api` первым аргументом.
 

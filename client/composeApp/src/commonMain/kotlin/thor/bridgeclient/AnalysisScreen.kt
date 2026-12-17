@@ -30,7 +30,7 @@ fun AnalysisScreen(
     submitting: Boolean,
     model: BridgeViewModel,
 ) {
-    Hero("Расклад и минимакс", "Сдача №${page.board.number}")
+    Hero("Расклад и минимакс", "Сдача №${page.board.number}", accent = MaterialTheme.colorScheme.tertiary)
     val analysis: DealAnalysis? = page.load.value
     val error: String? = page.load.error
     if (page.load.loading) Busy("Проверяем состояние расчёта…")
