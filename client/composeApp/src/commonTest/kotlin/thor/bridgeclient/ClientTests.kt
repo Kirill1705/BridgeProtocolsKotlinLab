@@ -23,12 +23,15 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private const val SERVER = "http://localhost:8080/api"
+private const val BOARDS_PATH = "/api/boards"
+private const val USERS_PATH = "/api/users"
+private const val UNEXPECTED_ROUTE = "Unexpected route:"
 private val JsonHeaders = headersOf(HttpHeaders.ContentType, "application/json")
 private val ValidDeal = Deal("AQ95.Q852.KQ4.Q4", "KT4.J3.T9653.A97", "876.AKT97.AJ8.J5", "J32.64.72.KT8632")
 
-public class ClientTests {
+class ClientTests {
     @Test
-    public fun highlightsDuplicateInBothHands() {
+    fun highlightsDuplicateInBothHands() {
         val deal: Deal = ValidDeal.copy(east = "AT4.J3.T9653.A97")
 
         val errors: Map<Direction, String> = deal.errors()
@@ -38,7 +41,7 @@ public class ClientTests {
     }
 
     @Test
-    public fun encodesTenAndSignedResultForTheExistingApi() {
+    fun encodesTenAndSignedResultForTheExistingApi() {
         val draft = EntryDraft(playerId = "player", level = 4, strain = Strain.S, lead = "ct", result = "+1")
 
         val request: EntryRequest? = draft.request()
@@ -48,7 +51,7 @@ public class ClientTests {
     }
 
     @Test
-    public fun opensAnEntryWithTheLowercaseDirectionReturnedByRest() {
+    fun opensAnEntryWithTheLowercaseDirectionReturnedByRest() {
         val entry = Entry("entry", Player("player", "Иван", "Соколов"), "4S", "n", "c10", 1, 450)
 
         val draft: EntryDraft = EntryDraft.from(entry)
@@ -59,7 +62,7 @@ public class ClientTests {
     }
 
     @Test
-    public fun displaysAnExactResultAsEqualsAndSendsZero() {
+    fun displaysAnExactResultAsEqualsAndSendsZero() {
         val entry = Entry("entry", Player("player", "Иван", "Соколов"), "4S", "N", null, 0, 420)
 
         val draft: EntryDraft = EntryDraft.from(entry)
@@ -71,7 +74,7 @@ public class ClientTests {
     }
 
     @Test
-    public fun preservesLeadOffsetsWhenDisplayingASuitSymbol() {
+    fun preservesLeadOffsetsWhenDisplayingASuitSymbol() {
         val lead = AnnotatedString(" c10")
 
         val transformed = LeadNotation.filter(lead)
@@ -90,7 +93,7 @@ public class ClientTests {
     }
 
     @Test
-    public fun decodesKnownAndUnknownCalculationErrors() {
+    fun decodesKnownAndUnknownCalculationErrors() {
         // Arrange
         val knownResponse = """{"status":"FAILED","error":"TIMEOUT"}"""
         val unknownResponse = """{"status":"FAILED","error":"NEW_ERROR"}"""
@@ -106,7 +109,7 @@ public class ClientTests {
     }
 
     @Test
-    public fun distinguishesMissingDealAndPreviewTimeout(): Unit =
+    fun distinguishesMissingDealAndPreviewTimeout(): Unit =
         runTest {
             val client =
                 BridgeApi(
@@ -115,7 +118,7 @@ public class ClientTests {
                             when (request.url.encodedPath) {
                                 "/api/boards/1/minimax" -> respond("{}", HttpStatusCode.NotFound, JsonHeaders)
                                 "/api/minimax/preview" -> respond("{}", HttpStatusCode.GatewayTimeout, JsonHeaders)
-                                else -> error("Unexpected route: ${request.url}")
+                                else -> error("$UNEXPECTED_ROUTE ${request.url}")
                             }
                         }
                     },
@@ -134,7 +137,7 @@ public class ClientTests {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    public fun verifiesAnUnconfirmedCreateByReadingWithoutSendingItTwice(): Unit =
+    fun verifiesAnUnconfirmedCreateByReadingWithoutSendingItTwice(): Unit =
         runTest {
             val testDispatcher = StandardTestDispatcher(testScheduler)
             Dispatchers.setMain(testDispatcher)
@@ -146,7 +149,7 @@ public class ClientTests {
                         dispatcher = testDispatcher
                         addHandler { request ->
                             when (request.url.encodedPath) {
-                                "/api/boards" -> {
+                                BOARDS_PATH -> {
                                     requests.add(request.method)
                                     if (request.method == HttpMethod.Post) {
                                         respond("{}", HttpStatusCode.GatewayTimeout, JsonHeaders)
@@ -159,12 +162,12 @@ public class ClientTests {
                                     respond(saved, headers = JsonHeaders)
                                 }
 
-                                "/api/boards/1/entries/scores", "/api/users" -> {
+                                "/api/boards/1/entries/scores", USERS_PATH -> {
                                     respond("[]", headers = JsonHeaders)
                                 }
 
                                 else -> {
-                                    error("Unexpected route: ${request.url}")
+                                    error("$UNEXPECTED_ROUTE ${request.url}")
                                 }
                             }
                         }
@@ -194,7 +197,7 @@ public class ClientTests {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    public fun showsServerScoresForAllEntriesAfterRefreshAndReopen(): Unit =
+    fun showsServerScoresForAllEntriesAfterRefreshAndReopen(): Unit =
         runTest {
             // Arrange
             val testDispatcher = StandardTestDispatcher(testScheduler)
@@ -212,16 +215,27 @@ public class ClientTests {
                         addHandler { request ->
                             val body: String =
                                 when (request.url.encodedPath) {
-                                    "/api/boards" -> Json.encodeToString(listOf(board))
-                                    "/api/boards/1" -> Json.encodeToString(board)
-                                    "/api/users" -> Json.encodeToString(listOf(first.writer, second.writer))
+                                    BOARDS_PATH -> {
+                                        Json.encodeToString(listOf(board))
+                                    }
+
+                                    "/api/boards/1" -> {
+                                        Json.encodeToString(board)
+                                    }
+
+                                    USERS_PATH -> {
+                                        Json.encodeToString(listOf(first.writer, second.writer))
+                                    }
+
                                     "/api/boards/1/entries/scores" -> {
                                         val mode: String = requireNotNull(request.url.parameters["countType"])
                                         modes.add(mode)
                                         Json.encodeToString(if (mode == "IMP") imps else mp)
                                     }
 
-                                    else -> error("Unexpected route: ${request.url}")
+                                    else -> {
+                                        error("$UNEXPECTED_ROUTE ${request.url}")
+                                    }
                                 }
                             respond(body, headers = JsonHeaders)
                         }
@@ -263,7 +277,7 @@ public class ClientTests {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    public fun confirmsDeletionAndRefreshesTheProtocolAndBoardList(): Unit =
+    fun confirmsDeletionAndRefreshesTheProtocolAndBoardList(): Unit =
         runTest {
             // Arrange
             val testDispatcher = StandardTestDispatcher(testScheduler)
@@ -292,11 +306,11 @@ public class ClientTests {
 
                             val body: String =
                                 when (path) {
-                                    "/api/boards" -> Json.encodeToString(if (boardPath in deletions) emptyList() else listOf(board))
+                                    BOARDS_PATH -> Json.encodeToString(if (boardPath in deletions) emptyList() else listOf(board))
                                     boardPath -> Json.encodeToString(board)
-                                    "/api/users" -> Json.encodeToString(listOf(first.writer, second.writer))
+                                    USERS_PATH -> Json.encodeToString(listOf(first.writer, second.writer))
                                     "$boardPath/entries/scores" -> Json.encodeToString(if (deletions.size >= 2) remaining else original)
-                                    else -> error("Unexpected route: ${request.url}")
+                                    else -> error("$UNEXPECTED_ROUTE ${request.url}")
                                 }
                             respond(body, headers = JsonHeaders)
                         }

@@ -9,5 +9,5 @@ interface BoardService {
 
     fun getAllBoards(): List<BoardDto>
 
-    public fun deleteBoard(boardId: Int)
+    fun deleteBoard(boardId: Int)
 }

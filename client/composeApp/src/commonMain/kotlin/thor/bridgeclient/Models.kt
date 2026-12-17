@@ -3,69 +3,71 @@ package thor.bridgeclient
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+private const val PASS_CONTRACT = "pass"
+
 @Serializable
-public data class Board(
-    public val id: Int,
-    public val number: Int,
-    public val dealer: String,
-    public val vulnerable: String,
+data class Board(
+    val id: Int,
+    val number: Int,
+    val dealer: String,
+    val vulnerable: String,
 )
 
 @Serializable
-public data class Player(
-    public val id: String,
-    public val name: String,
-    public val surname: String,
+data class Player(
+    val id: String,
+    val name: String,
+    val surname: String,
 ) {
-    public val fullName: String get() = "$name $surname"
+    val fullName: String get() = "$name $surname"
 }
 
 @Serializable
-public data class Entry(
-    public val id: String,
-    public val writer: Player,
-    public val contract: String,
-    public val declarer: String? = null,
-    public val lead: String? = null,
-    public val result: Int,
-    public val points: Int,
+data class Entry(
+    val id: String,
+    val writer: Player,
+    val contract: String,
+    val declarer: String? = null,
+    val lead: String? = null,
+    val result: Int,
+    val points: Int,
 )
 
 @Serializable
-public data class EntryRequest(
-    public val contract: String,
-    public val declarer: String? = null,
-    public val lead: String? = null,
-    public val result: Int,
+data class EntryRequest(
+    val contract: String,
+    val declarer: String? = null,
+    val lead: String? = null,
+    val result: Int,
 ) {
-    public fun matches(entry: Entry): Boolean =
+    fun matches(entry: Entry): Boolean =
         contract.equals(entry.contract, ignoreCase = true) && declarer.equals(entry.declarer, ignoreCase = true) &&
             lead.equals(entry.lead, ignoreCase = true) && result == entry.result
 }
 
 @Serializable
-public data class ScoredEntry(
-    public val entry: Entry,
-    public val duplicatePoints: Double,
+data class ScoredEntry(
+    val entry: Entry,
+    val duplicatePoints: Double,
 )
 
-public enum class ScoringMode(
-    public val writePath: String,
-    public val label: String,
+enum class ScoringMode(
+    val writePath: String,
+    val label: String,
 ) {
     MP("mp", "MP"),
     IMP("imps", "ИМПы"),
 }
 
-public data class Protocol(
-    public val board: Board,
-    public val entries: List<ScoredEntry>,
-    public val players: List<Player>,
-    public val scoring: ScoringMode,
+data class Protocol(
+    val board: Board,
+    val entries: List<ScoredEntry>,
+    val players: List<Player>,
+    val scoring: ScoringMode,
 )
 
-public enum class Direction(
-    public val label: String,
+enum class Direction(
+    val label: String,
 ) {
     N("Север"),
     E("Восток"),
@@ -73,14 +75,14 @@ public enum class Direction(
     W("Запад"),
     ;
 
-    public companion object {
-        public fun fromWire(value: String): Direction = valueOf(value.uppercase())
+    companion object {
+        fun fromWire(value: String): Direction = valueOf(value.uppercase())
     }
 }
 
-public const val EXACT_RESULT: String = "="
+const val EXACT_RESULT: String = "="
 
-public fun formatResult(result: Int): String =
+fun formatResult(result: Int): String =
     when {
         result == 0 -> EXACT_RESULT
         result > 0 -> "+$result"
@@ -91,13 +93,13 @@ private const val CARD_RANKS = "AKQJT98765432"
 private const val CARDS_PER_HAND = 13
 
 @Serializable
-public data class Deal(
-    public val north: String = "",
-    public val east: String = "",
-    public val south: String = "",
-    public val west: String = "",
+data class Deal(
+    val north: String = "",
+    val east: String = "",
+    val south: String = "",
+    val west: String = "",
 ) {
-    public fun hand(direction: Direction): String =
+    fun hand(direction: Direction): String =
         when (direction) {
             Direction.N -> north
             Direction.E -> east
@@ -105,7 +107,7 @@ public data class Deal(
             Direction.W -> west
         }
 
-    public fun withHand(
+    fun withHand(
         direction: Direction,
         hand: String,
     ): Deal =
@@ -116,7 +118,7 @@ public data class Deal(
             Direction.W -> copy(west = hand)
         }
 
-    public fun errors(): Map<Direction, String> {
+    fun errors(): Map<Direction, String> {
         val errors: MutableMap<Direction, String> = mutableMapOf()
         val owners: MutableMap<String, Direction> = mutableMapOf()
         for (direction in Direction.entries) {
@@ -154,35 +156,35 @@ public data class Deal(
 }
 
 @Serializable
-public data class TrickTable(
-    public val north: TrickCounts,
-    public val east: TrickCounts,
-    public val south: TrickCounts,
-    public val west: TrickCounts,
+data class TrickTable(
+    val north: TrickCounts,
+    val east: TrickCounts,
+    val south: TrickCounts,
+    val west: TrickCounts,
 ) {
-    public fun rows(): List<Pair<Direction, TrickCounts>> =
+    fun rows(): List<Pair<Direction, TrickCounts>> =
         listOf(Direction.N to north, Direction.E to east, Direction.S to south, Direction.W to west)
 }
 
 @Serializable
-public data class TrickCounts(
-    public val spades: Int,
-    public val hearts: Int,
-    public val diamonds: Int,
-    public val clubs: Int,
-    public val noTrump: Int,
+data class TrickCounts(
+    val spades: Int,
+    val hearts: Int,
+    val diamonds: Int,
+    val clubs: Int,
+    val noTrump: Int,
 ) {
-    public fun values(): List<Int> = listOf(spades, hearts, diamonds, clubs, noTrump)
+    fun values(): List<Int> = listOf(spades, hearts, diamonds, clubs, noTrump)
 }
 
 @Serializable
-public enum class AnalysisStatus {
+enum class AnalysisStatus {
     PENDING,
     READY,
     FAILED,
 }
 
-public enum class CalculationError {
+enum class CalculationError {
     INVALID_DEAL,
     TIMEOUT,
     OVERLOADED,
@@ -190,16 +192,16 @@ public enum class CalculationError {
 }
 
 @Serializable
-public data class DealAnalysis(
-    public val status: AnalysisStatus,
-    public val table: TrickTable? = null,
+data class DealAnalysis(
+    val status: AnalysisStatus,
+    val table: TrickTable? = null,
     @SerialName("error") private val errorCode: String? = null,
 ) {
-    public val error: CalculationError? get() = CalculationError.entries.firstOrNull { it.name == errorCode }
+    val error: CalculationError? get() = CalculationError.entries.firstOrNull { it.name == errorCode }
 }
 
-public enum class Strain(
-    public val label: String,
+enum class Strain(
+    val label: String,
 ) {
     C("♣"),
     D("♦"),
@@ -208,31 +210,31 @@ public enum class Strain(
     NT("БК"),
     ;
 
-    public companion object {
-        public val pbnOrder: List<Strain> = listOf(S, H, D, C)
+    companion object {
+        val pbnOrder: List<Strain> = listOf(S, H, D, C)
 
-        public fun fromSuitCode(code: Char): Strain? = pbnOrder.firstOrNull { it.name.single() == code.uppercaseChar() }
+        fun fromSuitCode(code: Char): Strain? = pbnOrder.firstOrNull { it.name.single() == code.uppercaseChar() }
 
-        public fun fromContract(contract: String): Strain? {
+        fun fromContract(contract: String): Strain? {
             val code: String = contract.drop(1).uppercase().trimEnd('X')
             return entries.firstOrNull { it.name == code }
         }
     }
 }
 
-public data class EntryDraft(
-    public val playerId: String = "",
-    public val passed: Boolean = false,
-    public val level: Int = 1,
-    public val strain: Strain = Strain.C,
-    public val modifier: String = "",
-    public val declarer: Direction = Direction.N,
-    public val lead: String = "",
-    public val result: String = EXACT_RESULT,
+data class EntryDraft(
+    val playerId: String = "",
+    val passed: Boolean = false,
+    val level: Int = 1,
+    val strain: Strain = Strain.C,
+    val modifier: String = "",
+    val declarer: Direction = Direction.N,
+    val lead: String = "",
+    val result: String = EXACT_RESULT,
 ) {
-    public val resultRange: IntRange get() = -(level + 6)..(7 - level)
+    val resultRange: IntRange get() = -(level + 6)..(7 - level)
 
-    public val leadError: String?
+    val leadError: String?
         get() {
             val card: String = lead.trim().uppercase()
             if (passed || card.isEmpty()) return null
@@ -244,7 +246,7 @@ public data class EntryDraft(
             }
         }
 
-    public val resultError: String?
+    val resultError: String?
         get() =
             if (passed || resultValue?.let { it in resultRange } == true) {
                 null
@@ -254,17 +256,17 @@ public data class EntryDraft(
 
     private val resultValue: Int? get() = if (result == EXACT_RESULT) 0 else result.toIntOrNull()
 
-    public fun request(): EntryRequest? {
+    fun request(): EntryRequest? {
         if (playerId.isEmpty() || leadError != null || resultError != null) return null
-        if (passed) return EntryRequest(contract = "pass", result = 0)
+        if (passed) return EntryRequest(contract = PASS_CONTRACT, result = 0)
         val input: String = lead.trim().uppercase().replace("T", "10")
         val card: String? = input.takeIf(String::isNotEmpty)?.let { it.first().lowercaseChar() + it.drop(1) }
         return EntryRequest("$level${strain.name}$modifier", declarer.name, card, requireNotNull(resultValue))
     }
 
-    public companion object {
-        public fun from(entry: Entry): EntryDraft {
-            if (entry.contract.equals("pass", ignoreCase = true)) return EntryDraft(playerId = entry.writer.id, passed = true)
+    companion object {
+        fun from(entry: Entry): EntryDraft {
+            if (entry.contract.equals(PASS_CONTRACT, ignoreCase = true)) return EntryDraft(playerId = entry.writer.id, passed = true)
             val contract: String = entry.contract.uppercase()
             val strain: Strain = requireNotNull(Strain.fromContract(contract))
             return EntryDraft(

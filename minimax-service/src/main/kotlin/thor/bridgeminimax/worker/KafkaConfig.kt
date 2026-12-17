@@ -11,13 +11,13 @@ import tools.jackson.core.JacksonException
 
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling
-public class KafkaConfig {
+class KafkaConfig {
     @Bean
-    public fun listenerShutdown(): ContainerCustomizer<Any, Any, ConcurrentMessageListenerContainer<Any, Any>> =
+    fun listenerShutdown(): ContainerCustomizer<Any, Any, ConcurrentMessageListenerContainer<Any, Any>> =
         ContainerCustomizer { it.containerProperties.shutdownTimeout = 20_000 }
 
     @Bean
-    public fun kafkaErrorHandler(): DefaultErrorHandler =
+    fun kafkaErrorHandler(): DefaultErrorHandler =
         DefaultErrorHandler(FixedBackOff(1000, FixedBackOff.UNLIMITED_ATTEMPTS)).apply {
             addNotRetryableExceptions(JacksonException::class.java, IllegalArgumentException::class.java)
         }

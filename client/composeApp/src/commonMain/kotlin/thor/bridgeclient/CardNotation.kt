@@ -19,7 +19,7 @@ private val SuitColors: Map<Char, Color> =
         Strain.H.label.single() to Color(0xFFC52D3C),
     )
 
-public fun coloredSuits(text: String): AnnotatedString =
+fun coloredSuits(text: String): AnnotatedString =
     buildAnnotatedString {
         for (character in text) {
             val color: Color? = SuitColors[character]
@@ -34,7 +34,7 @@ public fun coloredSuits(text: String): AnnotatedString =
         }
     }
 
-public val LeadNotation: VisualTransformation =
+val LeadNotation: VisualTransformation =
     VisualTransformation { original ->
         val suitIndex: Int = original.indexOfFirst { !it.isWhitespace() }
         val suit: Strain =
@@ -50,9 +50,9 @@ public val LeadNotation: VisualTransformation =
         val extraLength: Int = symbol.length - 1
         val offsets: OffsetMapping =
             object : OffsetMapping {
-                public override fun originalToTransformed(offset: Int): Int = if (offset > suitIndex) offset + extraLength else offset
+                override fun originalToTransformed(offset: Int): Int = if (offset > suitIndex) offset + extraLength else offset
 
-                public override fun transformedToOriginal(offset: Int): Int = if (offset > suitIndex) offset - extraLength else offset
+                override fun transformedToOriginal(offset: Int): Int = if (offset > suitIndex) offset - extraLength else offset
             }
         TransformedText(displayed, offsets)
     }

@@ -34,10 +34,7 @@ data class Contract(
             }
 
             val level = name.substring(0, 1).toInt()
-            var xxIndex = name.indexOf('X')
-            if (xxIndex == -1) {
-                xxIndex = name.length
-            }
+            val xxIndex = name.indexOf('X').takeIf { it >= 0 } ?: name.length
             val denomination = Denomination.valueOf(name.substring(1, xxIndex))
             val modifier =
                 when (name.length - xxIndex) {

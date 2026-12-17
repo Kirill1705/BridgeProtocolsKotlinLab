@@ -52,14 +52,14 @@ class BoardEntryController(
     ): List<BoardEntryDto> = boardEntryService.getBoardEntries(boardId)
 
     @GetMapping("/scores")
-    public fun getScoredProtocol(
+    fun getScoredProtocol(
         @PathVariable @Positive boardId: Int,
         @RequestParam countType: String,
     ): List<BoardEntryResponse.ProtocolRow> = BoardEntryResponse.protocolRows(boardEntryService.getScoredBoardEntries(boardId, countType))
 
     @DeleteMapping("/{entryId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public fun deleteBoardEntry(
+    fun deleteBoardEntry(
         @PathVariable @Positive boardId: Int,
         @PathVariable entryId: UUID,
     ): Unit = boardEntryService.deleteBoardEntry(boardId, entryId)

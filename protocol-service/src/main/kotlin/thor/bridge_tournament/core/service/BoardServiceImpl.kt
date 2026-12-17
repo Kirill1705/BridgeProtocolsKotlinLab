@@ -19,5 +19,5 @@ class BoardServiceImpl(
 
     override fun getAllBoards(): List<BoardDto> = boardRepository.getAllBoards()
 
-    public override fun deleteBoard(boardId: Int): Unit = boardRepository.deleteById(boardId)
+    override fun deleteBoard(boardId: Int): Unit = boardRepository.deleteById(boardId)
 }

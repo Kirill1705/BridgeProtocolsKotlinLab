@@ -15,22 +15,22 @@ private const val POLL_INTERVAL_MS = 1_000L
 private const val POLL_ATTEMPTS = 25
 private const val UNKNOWN_WRITE = "Сервер не подтвердил запись. Проверьте, сохранилась ли она."
 
-public class BridgeViewModel(
+class BridgeViewModel(
     private val api: BridgeApi,
     initialServer: String,
     private val rememberServer: (String) -> Unit,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(ClientState(initialServer))
-    public val state: StateFlow<ClientState> = mutableState.asStateFlow()
+    val state: StateFlow<ClientState> = mutableState.asStateFlow()
     private var pageJob: Job? = null
 
     init {
         loadBoards()
     }
 
-    public override fun onCleared(): Unit = api.close()
+    override fun onCleared(): Unit = api.close()
 
-    public fun back() {
+    fun back() {
         if (state.value.submitting) return
         if (state.value.form != null) {
             mutableState.update { it.copy(form = null) }
@@ -43,15 +43,15 @@ public class BridgeViewModel(
         }
     }
 
-    public fun openConnection() {
+    fun openConnection() {
         if (!state.value.submitting) mutableState.update { it.copy(form = Form.Connection(it.server)) }
     }
 
-    public fun editAddress(value: String) {
+    fun editAddress(value: String) {
         updateForm<Form.Connection> { it.copy(address = value, error = null) }
     }
 
-    public fun connect() {
+    fun connect() {
         val form: Form.Connection = state.value.form as? Form.Connection ?: return
         val address: String? = serverAddress(form.address)
         if (address == null) {
@@ -63,7 +63,7 @@ public class BridgeViewModel(
         loadBoards()
     }
 
-    public fun loadBoards() {
+    fun loadBoards() {
         if (!state.value.submitting) showBoards()
     }
 
@@ -77,15 +77,15 @@ public class BridgeViewModel(
         }
     }
 
-    public fun newBoard() {
+    fun newBoard() {
         if (!state.value.submitting) mutableState.update { it.copy(form = Form.NewBoard()) }
     }
 
-    public fun editBoardNumber(number: String) {
+    fun editBoardNumber(number: String) {
         updateForm<Form.NewBoard> { it.copy(number = number, error = null) }
     }
 
-    public fun saveBoard() {
+    fun saveBoard() {
         val form: Form.NewBoard = state.value.form as? Form.NewBoard ?: return
         val boardNumber: Int = form.boardNumber ?: return
         if (form.verify) return
@@ -98,7 +98,7 @@ public class BridgeViewModel(
         }
     }
 
-    public fun verifyBoard() {
+    fun verifyBoard() {
         val form: Form.NewBoard = state.value.form as? Form.NewBoard ?: return
         val previous: Set<Int> =
             (state.value.page as? Page.Boards)
@@ -120,7 +120,7 @@ public class BridgeViewModel(
         }
     }
 
-    public fun openBoard(board: Board) {
+    fun openBoard(board: Board) {
         if (!state.value.submitting) openBoardId(board.id, board)
     }
 
@@ -132,19 +132,19 @@ public class BridgeViewModel(
         refreshProtocol(id)
     }
 
-    public fun refreshProtocol() {
+    fun refreshProtocol() {
         val page: Page.Scorecard = state.value.page as? Page.Scorecard ?: return
         if (!state.value.submitting) refreshProtocol(page.board.id)
     }
 
-    public fun requestDeletion(entry: Entry? = null) {
+    fun requestDeletion(entry: Entry? = null) {
         val current: ClientState = state.value
         val page: Page.Scorecard = current.page as? Page.Scorecard ?: return
         if (current.submitting || current.form != null) return
         mutableState.update { it.copy(form = Form.Delete(page.board, entry)) }
     }
 
-    public fun deleteConfirmed() {
+    fun deleteConfirmed() {
         val current: ClientState = state.value
         val form: Form.Delete = current.form as? Form.Delete ?: return
         submit(
@@ -166,7 +166,7 @@ public class BridgeViewModel(
         }
     }
 
-    public fun selectScoring(scoring: ScoringMode) {
+    fun selectScoring(scoring: ScoringMode) {
         val current: ClientState = state.value
         val page: Page.Scorecard = current.page as? Page.Scorecard ?: return
         if (current.submitting || current.scoring == scoring) return
@@ -185,7 +185,7 @@ public class BridgeViewModel(
         }
     }
 
-    public fun editEntry(entry: Entry? = null) {
+    fun editEntry(entry: Entry? = null) {
         if (state.value.submitting) return
         val page: Page.Scorecard = state.value.page as? Page.Scorecard ?: return
         val protocol: Protocol = page.load.value ?: return
@@ -200,15 +200,15 @@ public class BridgeViewModel(
         mutableState.update { it.copy(form = Form.ScoreEntry(draft, editing = entry != null)) }
     }
 
-    public fun updateEntry(draft: EntryDraft) {
+    fun updateEntry(draft: EntryDraft) {
         updateForm<Form.ScoreEntry> { it.copy(draft = draft, confirm = false, error = null) }
     }
 
-    public fun cancelEntryConfirmation() {
+    fun cancelEntryConfirmation() {
         updateForm<Form.ScoreEntry> { it.copy(confirm = false) }
     }
 
-    public fun saveEntry() {
+    fun saveEntry() {
         val page: Page.Scorecard = state.value.page as? Page.Scorecard ?: return
         val protocol: Protocol = page.load.value ?: return
         val form: Form.ScoreEntry = state.value.form as? Form.ScoreEntry ?: return
@@ -231,7 +231,7 @@ public class BridgeViewModel(
         }
     }
 
-    public fun verifyEntry() {
+    fun verifyEntry() {
         val page: Page.Scorecard = state.value.page as? Page.Scorecard ?: return
         val form: Form.ScoreEntry = state.value.form as? Form.ScoreEntry ?: return
         val request: EntryRequest = form.draft.request() ?: return
@@ -247,13 +247,13 @@ public class BridgeViewModel(
         }
     }
 
-    public fun openAnalysis(board: Board) {
+    fun openAnalysis(board: Board) {
         if (state.value.submitting) return
         mutableState.update { it.copy(page = Page.Analysis(board)) }
         loadAnalysis()
     }
 
-    public fun loadAnalysis() {
+    fun loadAnalysis() {
         if (state.value.submitting) return
         val page: Page.Analysis = state.value.page as? Page.Analysis ?: return
         val server: String = state.value.server
@@ -271,7 +271,7 @@ public class BridgeViewModel(
         }
     }
 
-    public fun changeHand(
+    fun changeHand(
         direction: Direction,
         hand: String,
     ) {
@@ -280,7 +280,7 @@ public class BridgeViewModel(
         }
     }
 
-    public fun preview() {
+    fun preview() {
         val page: Page.Analysis = validDraft() ?: return
         val server: String = state.value.server
         updatePage<Page.Analysis> { it.copy(previewing = true, previewError = null, preview = null) }
@@ -290,7 +290,7 @@ public class BridgeViewModel(
         }
     }
 
-    public fun saveDeal() {
+    fun saveDeal() {
         val page: Page.Analysis = validDraft() ?: return
         if (page.verify) return
         val server: String = state.value.server

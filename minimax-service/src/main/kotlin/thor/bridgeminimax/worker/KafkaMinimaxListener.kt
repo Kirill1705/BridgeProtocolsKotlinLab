@@ -9,13 +9,13 @@ import thor.bridgeminimax.contracts.MinimaxTopics
 import tools.jackson.databind.ObjectMapper
 
 @Component
-public class KafkaMinimaxListener(
+class KafkaMinimaxListener(
     private val calculator: MinimaxCalculator,
     private val messages: CalculationMessages,
     private val json: ObjectMapper,
 ) {
     @KafkaListener(topics = [MinimaxTopics.REQUESTS], groupId = "minimax-worker")
-    public fun calculate(payload: String) {
+    fun calculate(payload: String) {
         val request: CalculationRequested = json.readValue(payload, CalculationRequested::class.java)
         if (messages.alreadyProcessed(request.revision)) return
 

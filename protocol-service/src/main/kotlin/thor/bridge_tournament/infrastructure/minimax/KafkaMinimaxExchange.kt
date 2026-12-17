@@ -25,12 +25,12 @@ import tools.jackson.databind.ObjectMapper
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling
 @ConditionalOnProperty(name = ["bridge.minimax.messaging-enabled"], havingValue = "true", matchIfMissing = true)
-public class KafkaMinimaxConfig {
+class KafkaMinimaxConfig {
     @Bean
-    public fun minimaxTopics(): KafkaAdmin.NewTopics = KafkaAdmin.NewTopics(topic(MinimaxTopics.REQUESTS), topic(MinimaxTopics.RESULTS))
+    fun minimaxTopics(): KafkaAdmin.NewTopics = KafkaAdmin.NewTopics(topic(MinimaxTopics.REQUESTS), topic(MinimaxTopics.RESULTS))
 
     @Bean
-    public fun kafkaErrorHandler(): DefaultErrorHandler =
+    fun kafkaErrorHandler(): DefaultErrorHandler =
         DefaultErrorHandler(FixedBackOff(1000, FixedBackOff.UNLIMITED_ATTEMPTS)).apply {
             addNotRetryableExceptions(JacksonException::class.java, IllegalArgumentException::class.java)
         }
@@ -45,13 +45,13 @@ public class KafkaMinimaxConfig {
 
 @Component
 @ConditionalOnProperty(name = ["bridge.minimax.messaging-enabled"], havingValue = "true", matchIfMissing = true)
-public class KafkaMinimaxExchange(
+class KafkaMinimaxExchange(
     private val deals: SavedDealRepository,
     private val kafka: KafkaTemplate<String, String>,
     private val json: ObjectMapper,
 ) {
     @Scheduled(fixedDelayString = "\${bridge.minimax.outbox-delay-ms:250}")
-    public fun publishPending() {
+    fun publishPending() {
         val request: CalculationRequested = deals.nextUnpublished() ?: return
         runBlocking {
             kafka.send(MinimaxTopics.REQUESTS, request.boardId.toString(), json.writeValueAsString(request)).await()
@@ -60,7 +60,7 @@ public class KafkaMinimaxExchange(
     }
 
     @KafkaListener(topics = [MinimaxTopics.RESULTS], groupId = "board-minimax-results")
-    public fun saveResult(payload: String) {
+    fun saveResult(payload: String) {
         deals.saveResult(json.readValue(payload, CalculationFinished::class.java))
     }
 }

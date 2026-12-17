@@ -1,18 +1,18 @@
 package thor.bridgeminimax.contracts
 
-public data class MinimaxTable(
-    public val north: TrickCounts,
-    public val east: TrickCounts,
-    public val south: TrickCounts,
-    public val west: TrickCounts,
+data class MinimaxTable(
+    val north: TrickCounts,
+    val east: TrickCounts,
+    val south: TrickCounts,
+    val west: TrickCounts,
 )
 
-public data class TrickCounts(
-    public val clubs: Int,
-    public val diamonds: Int,
-    public val hearts: Int,
-    public val spades: Int,
-    public val noTrump: Int,
+data class TrickCounts(
+    val clubs: Int,
+    val diamonds: Int,
+    val hearts: Int,
+    val spades: Int,
+    val noTrump: Int,
 ) {
     init {
         require(listOf(clubs, diamonds, hearts, spades, noTrump).all { it in 0..13 }) {

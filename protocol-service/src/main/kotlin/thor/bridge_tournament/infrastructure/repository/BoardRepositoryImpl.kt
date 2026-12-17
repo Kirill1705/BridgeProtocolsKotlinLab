@@ -20,5 +20,5 @@ class BoardRepositoryImpl(
 
     override fun getAllBoards(): List<BoardDto> = repository.findAll().map(mapper::toDto)
 
-    public override fun deleteById(id: Int): Unit = repository.deleteAllByIdInBatch(listOf(id))
+    override fun deleteById(id: Int): Unit = repository.deleteAllByIdInBatch(listOf(id))
 }

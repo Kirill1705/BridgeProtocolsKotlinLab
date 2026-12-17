@@ -2,6 +2,18 @@ package thor.bridge_tournament.core.domain.board
 
 import thor.bridge_tournament.core.domain.Contract
 
+private const val GAME_THRESHOLD = 100
+private const val SMALL_SLAM_LEVEL = 6
+private const val GRAND_SLAM_LEVEL = 7
+private const val PARTSCORE_BONUS = 50
+private const val VULNERABLE_GAME_BONUS = 500
+private const val NON_VULNERABLE_GAME_BONUS = 300
+private const val VULNERABLE_SMALL_SLAM_BONUS = 750
+private const val NON_VULNERABLE_SMALL_SLAM_BONUS = 500
+private const val VULNERABLE_GRAND_SLAM_BONUS = 1_500
+private const val NON_VULNERABLE_GRAND_SLAM_BONUS = 1_000
+private const val VULNERABLE_DOUBLED_OVERTRICK_MULTIPLIER = 2
+
 class WinLink : BaseBoardCalculatorLink() {
     override fun calculate(
         board: Board,
@@ -13,13 +25,11 @@ class WinLink : BaseBoardCalculatorLink() {
             if (contract.denomination == null) {
                 return 0
             }
-            val vulnerable: Boolean = isVulnerable(requireNotNull(declarer), board.vulnerable)
+            val direction = requireNotNull(declarer)
+            val vulnerable: Boolean = isVulnerable(direction, board.vulnerable)
             val basePrice: Int = contract.denomination.getBasePrice(contract.level) * contract.modifier.multiplier
-            var points: Int = getPrice(contract, result, basePrice, vulnerable) + contract.modifier.pointsIfWin
-            if (requireNotNull(declarer).isEW) {
-                points = -points
-            }
-            return points
+            val points: Int = getPrice(contract, result, basePrice, vulnerable) + contract.modifier.pointsIfWin
+            return if (direction.isEW) -points else points
         }
         return callNext(board, declarer, contract, result)
     }
@@ -30,44 +40,46 @@ class WinLink : BaseBoardCalculatorLink() {
         basePrice: Int,
         vulnerable: Boolean,
     ): Int {
-        var price = basePrice
-        if (basePrice >= 100) {
-            price += gamePoints(vulnerable)
-            if (contract.level == 6) {
-                price += littleSlamPoints(vulnerable)
-            } else if (contract.level == 7) {
-                price += slamPoints(vulnerable)
+        val bonus =
+            if (basePrice >= GAME_THRESHOLD) {
+                val slamBonus =
+                    when (contract.level) {
+                        SMALL_SLAM_LEVEL -> littleSlamPoints(vulnerable)
+                        GRAND_SLAM_LEVEL -> slamPoints(vulnerable)
+                        else -> 0
+                    }
+                gamePoints(vulnerable) + slamBonus
+            } else {
+                PARTSCORE_BONUS
             }
-        } else {
-            price += 50
-        }
-        if (contract.modifier == Modifier.PASS) {
-            price = price + (result * requireNotNull(contract.denomination).basePrice)
-        } else {
-            val m = if (vulnerable) 2 else 1
-            price = price + (result * contract.modifier.additionalPointsPerTrick * m)
-        }
-        return price
+        val overtrickPoints =
+            if (contract.modifier == Modifier.PASS) {
+                result * requireNotNull(contract.denomination).basePrice
+            } else {
+                val points = result * contract.modifier.additionalPointsPerTrick
+                if (vulnerable) points * VULNERABLE_DOUBLED_OVERTRICK_MULTIPLIER else points
+            }
+        return basePrice + bonus + overtrickPoints
     }
 
     private fun gamePoints(vulnerable: Boolean): Int {
         if (vulnerable) {
-            return 500
+            return VULNERABLE_GAME_BONUS
         }
-        return 300
+        return NON_VULNERABLE_GAME_BONUS
     }
 
     private fun littleSlamPoints(vulnerable: Boolean): Int {
         if (vulnerable) {
-            return 750
+            return VULNERABLE_SMALL_SLAM_BONUS
         }
-        return 500
+        return NON_VULNERABLE_SMALL_SLAM_BONUS
     }
 
     private fun slamPoints(vulnerable: Boolean): Int {
         if (vulnerable) {
-            return 1500
+            return VULNERABLE_GRAND_SLAM_BONUS
         }
-        return 1000
+        return NON_VULNERABLE_GRAND_SLAM_BONUS
     }
 }

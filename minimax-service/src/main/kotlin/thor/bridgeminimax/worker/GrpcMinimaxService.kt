@@ -10,10 +10,10 @@ import thor.bridgeminimax.grpc.MinimaxResponse
 import thor.bridgeminimax.grpc.MinimaxServiceGrpcKt
 
 @Service
-public class GrpcMinimaxService(
+class GrpcMinimaxService(
     private val calculator: MinimaxCalculator,
 ) : MinimaxServiceGrpcKt.MinimaxServiceCoroutineImplBase() {
-    public override suspend fun calculateMinimax(request: MinimaxRequest): MinimaxResponse =
+    override suspend fun calculateMinimax(request: MinimaxRequest): MinimaxResponse =
         try {
             calculator.calculate(request.toDeal()).toGrpc()
         } catch (error: CalculationFailed) {

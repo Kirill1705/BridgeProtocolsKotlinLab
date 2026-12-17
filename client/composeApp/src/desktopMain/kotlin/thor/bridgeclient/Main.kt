@@ -18,7 +18,7 @@ import java.util.prefs.Preferences
 
 private const val DEFAULT_SERVER = "http://localhost:8080/api"
 
-public fun main(): Unit =
+fun main(): Unit =
     application {
         val store: ViewModelStore = remember { ViewModelStore() }
         val model: BridgeViewModel =

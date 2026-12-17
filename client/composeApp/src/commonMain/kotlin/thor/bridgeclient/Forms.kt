@@ -30,8 +30,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
+private const val CANCEL_LABEL = "Отмена"
+
 @Composable
-public fun ClientDialog(
+fun ClientDialog(
     state: ClientState,
     model: BridgeViewModel,
 ) {
@@ -89,7 +91,7 @@ private fun DeleteDialog(
                 FormFeedback(form.error, busy)
             }
         },
-        dismissButton = { TextButton(onClick = model::back, enabled = !busy) { Text("Отмена") } },
+        dismissButton = { TextButton(onClick = model::back, enabled = !busy) { Text(CANCEL_LABEL) } },
         confirmButton = {
             Button(
                 onClick = model::deleteConfirmed,
@@ -122,7 +124,7 @@ private fun ConnectionDialog(
                 )
             }
         },
-        dismissButton = { TextButton(onClick = model::back) { Text("Отмена") } },
+        dismissButton = { TextButton(onClick = model::back) { Text(CANCEL_LABEL) } },
         confirmButton = { Button(onClick = model::connect) { Text("Подключиться") } },
     )
 }
@@ -152,7 +154,7 @@ private fun NewBoardDialog(
                 FormFeedback(form.error, busy)
             }
         },
-        dismissButton = { TextButton(onClick = model::back, enabled = !busy) { Text("Отмена") } },
+        dismissButton = { TextButton(onClick = model::back, enabled = !busy) { Text(CANCEL_LABEL) } },
         confirmButton = {
             if (form.verify) {
                 Button(onClick = model::verifyBoard, enabled = !busy) { Text("Проверить список") }
@@ -189,7 +191,7 @@ private fun ScoreEntryDialog(
                 FormFeedback(form.error, busy)
             }
         },
-        dismissButton = { TextButton(onClick = model::back, enabled = !busy) { Text("Отмена") } },
+        dismissButton = { TextButton(onClick = model::back, enabled = !busy) { Text(CANCEL_LABEL) } },
         confirmButton = {
             if (form.verify) {
                 Button(onClick = model::verifyEntry, enabled = !busy) { Text("Проверить протокол") }

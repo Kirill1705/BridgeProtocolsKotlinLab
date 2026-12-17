@@ -24,9 +24,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 private const val REQUEST_TIMEOUT_MS = 18_000L
-public const val SERVER_PREFERENCE_KEY: String = "server"
+const val SERVER_PREFERENCE_KEY: String = "server"
 
-public fun <T : HttpClientEngineConfig> bridgeHttpClient(
+fun <T : HttpClientEngineConfig> bridgeHttpClient(
     engine: HttpClientEngineFactory<T>,
     configure: T.() -> Unit = {},
 ): HttpClient =
@@ -42,7 +42,7 @@ public fun <T : HttpClientEngineConfig> bridgeHttpClient(
         }
     }
 
-public fun serverAddress(input: String): String? {
+fun serverAddress(input: String): String? {
     val value: String = input.trim().trimEnd('/')
     if ((!value.startsWith("http://") && !value.startsWith("https://")) || value.any { it.isWhitespace() || it in "?#@" }) {
         return null
@@ -52,38 +52,38 @@ public fun serverAddress(input: String): String? {
     return if ('/' in value.substringAfter("://")) value else "$value/api"
 }
 
-public class ApiFailure(
-    public val status: Int,
+class ApiFailure(
+    val status: Int,
 ) : Exception("HTTP $status")
 
 @Serializable
 private data class BoardRequest(
-    public val number: Int,
+    val number: Int,
 )
 
 @Serializable
 private data class EntryWriteResponse(
-    public val protocol: List<ScoredEntry>,
+    val protocol: List<ScoredEntry>,
 )
 
-public class BridgeApi(
+class BridgeApi(
     private val client: HttpClient,
 ) {
-    public suspend fun boards(server: String): List<Board> = client.get("$server/boards").checked().body()
+    suspend fun boards(server: String): List<Board> = client.get("$server/boards").checked().body()
 
-    public suspend fun createBoard(
+    suspend fun createBoard(
         server: String,
         number: Int,
     ): Int = send("$server/boards", BoardRequest(number))
 
-    public suspend fun deleteBoard(
+    suspend fun deleteBoard(
         server: String,
         boardId: Int,
     ) {
         client.delete("$server/boards/$boardId").checked()
     }
 
-    public suspend fun protocol(
+    suspend fun protocol(
         server: String,
         id: Int,
         scoring: ScoringMode,
@@ -101,7 +101,7 @@ public class BridgeApi(
             Protocol(board.await(), entries.await(), players.await(), scoring)
         }
 
-    public suspend fun saveEntry(
+    suspend fun saveEntry(
         server: String,
         id: Int,
         player: String,
@@ -109,7 +109,7 @@ public class BridgeApi(
         scoring: ScoringMode,
     ): List<ScoredEntry> = send<EntryRequest, EntryWriteResponse>("$server/boards/$id/entries/$player/${scoring.writePath}", entry).protocol
 
-    public suspend fun deleteEntry(
+    suspend fun deleteEntry(
         server: String,
         boardId: Int,
         entryId: String,
@@ -117,7 +117,7 @@ public class BridgeApi(
         client.delete("$server/boards/$boardId/entries/$entryId").checked()
     }
 
-    public suspend fun analysis(
+    suspend fun analysis(
         server: String,
         id: Int,
     ): DealAnalysis? {
@@ -125,18 +125,18 @@ public class BridgeApi(
         return if (response.status == HttpStatusCode.NotFound) null else response.checked().body()
     }
 
-    public suspend fun saveDeal(
+    suspend fun saveDeal(
         server: String,
         id: Int,
         deal: Deal,
     ): DealAnalysis = send("$server/boards/$id/deal", deal)
 
-    public suspend fun preview(
+    suspend fun preview(
         server: String,
         deal: Deal,
     ): TrickTable = send("$server/minimax/preview", deal)
 
-    public fun close(): Unit = client.close()
+    fun close(): Unit = client.close()
 
     private suspend inline fun <reified Request, reified Result> send(
         url: String,

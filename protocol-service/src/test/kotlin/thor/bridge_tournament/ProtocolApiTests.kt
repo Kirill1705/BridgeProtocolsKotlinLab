@@ -7,13 +7,13 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
-import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
+import org.springframework.test.context.TestConstructor
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.MvcResult
 import org.springframework.test.web.servlet.ResultActions
@@ -32,22 +32,25 @@ import thor.bridgeminimax.contracts.CalculationFinished
 import java.util.UUID
 import java.util.function.Supplier
 
+private const val API_CONTEXT_PATH = "/api"
+private const val BOARDS_PATH = "$API_CONTEXT_PATH/boards"
+private const val USERS_PATH = "$API_CONTEXT_PATH/users"
+private const val USER_PATH = "$USERS_PATH/{id}"
+private const val USERS_BY_SURNAME_PATH = "$USERS_PATH/by-surname"
+private const val ENTRIES_PATH = "$BOARDS_PATH/{board}/entries"
+private const val POINTS_JSON_PATH = "$.points"
+private const val COUNT_TYPE = "countType"
+
 @SpringBootTest(properties = ["bridge.minimax.messaging-enabled=false"])
 @AutoConfigureMockMvc
 @Testcontainers
-public class ProtocolApiTests {
-    @Autowired
-    private lateinit var mvc: MockMvc
-
-    @Autowired
-    private lateinit var jdbc: JdbcTemplate
-
-    @Autowired
-    private lateinit var boardEntryService: BoardEntryService
-
-    @Autowired
-    private lateinit var deals: SavedDealRepository
-
+@TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
+class ProtocolApiTests(
+    private val mvc: MockMvc,
+    private val jdbc: JdbcTemplate,
+    private val boardEntryService: BoardEntryService,
+    private val deals: SavedDealRepository,
+) {
     @BeforeEach
     fun clearDatabase() {
         jdbc.execute("TRUNCATE TABLE board_entries, boards, users RESTART IDENTITY CASCADE")
@@ -60,14 +63,14 @@ public class ProtocolApiTests {
         val id = user("alice")
 
         // Act
-        val byId: ResultActions = mvc.perform(apiGet("/api/users/{id}", id))
-        val bySurname: ResultActions = mvc.perform(apiGet("/api/users/by-surname").param("surname", "Example"))
-        val lowercaseSurname: ResultActions = mvc.perform(apiGet("/api/users/by-surname").param("surname", "example"))
-        val spacedSurname: ResultActions = mvc.perform(apiGet("/api/users/by-surname").param("surname", " Example "))
+        val byId: ResultActions = mvc.perform(apiGet(USER_PATH, id))
+        val bySurname: ResultActions = mvc.perform(apiGet(USERS_BY_SURNAME_PATH).param("surname", "Example"))
+        val lowercaseSurname: ResultActions = mvc.perform(apiGet(USERS_BY_SURNAME_PATH).param("surname", "example"))
+        val spacedSurname: ResultActions = mvc.perform(apiGet(USERS_BY_SURNAME_PATH).param("surname", " Example "))
         val byUsername: ResultActions = mvc.perform(apiGet("/api/users/by-username").param("username", "alice"))
         val uppercaseUsername: ResultActions = mvc.perform(apiGet("/api/users/by-username").param("username", "ALICE"))
         val spacedUsername: ResultActions = mvc.perform(apiGet("/api/users/by-username").param("username", " alice "))
-        val all: ResultActions = mvc.perform(apiGet("/api/users"))
+        val all: ResultActions = mvc.perform(apiGet(USERS_PATH))
 
         // Assert
         byId
@@ -119,7 +122,7 @@ public class ProtocolApiTests {
 
         // Act
         val byId: ResultActions = mvc.perform(apiGet("/api/boards/{id}", id))
-        val all: ResultActions = mvc.perform(apiGet("/api/boards"))
+        val all: ResultActions = mvc.perform(apiGet(BOARDS_PATH))
 
         // Assert
         byId
@@ -152,16 +155,16 @@ public class ProtocolApiTests {
             )
         val another: ResultActions = mvc.perform(entryRequest(board, second, "mp", entry("3S", "N", 1)))
         val corrected: ResultActions = mvc.perform(entryRequest(board, first, "mp", entry("pass", null, 0)))
-        val protocol: ResultActions = mvc.perform(apiGet("/api/boards/{board}/entries", board))
+        val protocol: ResultActions = mvc.perform(apiGet(ENTRIES_PATH, board))
 
         // Assert
         original
             .andExpect(MockMvcResultMatchers.status().isOk())
-            .andExpect(MockMvcResultMatchers.jsonPath("$.points").value(450))
+            .andExpect(MockMvcResultMatchers.jsonPath(POINTS_JSON_PATH).value(450))
             .andExpect(MockMvcResultMatchers.jsonPath("$.duplicatePoints").value(50.0))
         another
             .andExpect(MockMvcResultMatchers.status().isOk())
-            .andExpect(MockMvcResultMatchers.jsonPath("$.points").value(170))
+            .andExpect(MockMvcResultMatchers.jsonPath(POINTS_JSON_PATH).value(170))
             .andExpect(MockMvcResultMatchers.jsonPath("$.duplicatePoints").value(0.0))
             .andExpect(
                 MockMvcResultMatchers.jsonPath<MutableCollection<*>>(
@@ -172,7 +175,7 @@ public class ProtocolApiTests {
         corrected
             .andExpect(MockMvcResultMatchers.status().isOk())
             .andExpect(MockMvcResultMatchers.jsonPath("$.entryId").value(entryId))
-            .andExpect(MockMvcResultMatchers.jsonPath("$.points").value(0))
+            .andExpect(MockMvcResultMatchers.jsonPath(POINTS_JSON_PATH).value(0))
             .andExpect(
                 MockMvcResultMatchers.jsonPath<MutableCollection<*>>(
                     "$.protocol",
@@ -215,13 +218,13 @@ public class ProtocolApiTests {
         // Assert
         result
             .andExpect(MockMvcResultMatchers.status().isOk())
-            .andExpect(MockMvcResultMatchers.jsonPath("$.points").value(170))
+            .andExpect(MockMvcResultMatchers.jsonPath(POINTS_JSON_PATH).value(170))
             .andExpect(MockMvcResultMatchers.jsonPath("$.duplicatePoints").value(-4.0))
             .andExpect(MockMvcResultMatchers.jsonPath("$.countType").value("IMP"))
     }
 
     @Test
-    public fun readsPersistedEntryScoresInBothModes() {
+    fun readsPersistedEntryScoresInBothModes() {
         // Arrange
         val first: String = user("first")
         val second: String = user("second")
@@ -232,10 +235,10 @@ public class ProtocolApiTests {
         val path = "/api/boards/{board}/entries/scores"
 
         // Act
-        val mp: ResultActions = mvc.perform(apiGet(path, board).param("countType", "MP"))
-        val imps: ResultActions = mvc.perform(apiGet(path, board).param("countType", "IMP"))
-        val empty: ResultActions = mvc.perform(apiGet(path, emptyBoard).param("countType", "IMP"))
-        val invalid: ResultActions = mvc.perform(apiGet(path, board).param("countType", "unknown"))
+        val mp: ResultActions = mvc.perform(apiGet(path, board).param(COUNT_TYPE, "MP"))
+        val imps: ResultActions = mvc.perform(apiGet(path, board).param(COUNT_TYPE, "IMP"))
+        val empty: ResultActions = mvc.perform(apiGet(path, emptyBoard).param(COUNT_TYPE, "IMP"))
+        val invalid: ResultActions = mvc.perform(apiGet(path, board).param(COUNT_TYPE, "unknown"))
 
         // Assert
         mp.andExpect(MockMvcResultMatchers.status().isOk()).andExpect(
@@ -249,7 +252,7 @@ public class ProtocolApiTests {
     }
 
     @Test
-    public fun deletesOnlyTheRequestedEntryAndRecalculatesScores() {
+    fun deletesOnlyTheRequestedEntryAndRecalculatesScores() {
         // Arrange
         val first: String = user("first")
         val second: String = user("second")
@@ -266,10 +269,10 @@ public class ProtocolApiTests {
 
         // Act
         val wrongBoard: ResultActions = mvc.perform(apiDelete(entryPath, otherBoardId, entryId))
-        val before: ResultActions = mvc.perform(apiGet("/api/boards/{board}/entries", boardId))
+        val before: ResultActions = mvc.perform(apiGet(ENTRIES_PATH, boardId))
         val deleted: ResultActions = mvc.perform(apiDelete(entryPath, boardId, entryId))
         val repeated: ResultActions = mvc.perform(apiDelete(entryPath, boardId, entryId))
-        val remaining: ResultActions = mvc.perform(apiGet("/api/boards/{board}/entries/scores", boardId).param("countType", "MP"))
+        val remaining: ResultActions = mvc.perform(apiGet("/api/boards/{board}/entries/scores", boardId).param(COUNT_TYPE, "MP"))
 
         // Assert
         wrongBoard.andExpect(MockMvcResultMatchers.status().isNoContent())
@@ -284,7 +287,7 @@ public class ProtocolApiTests {
     }
 
     @Test
-    public fun deletesBoardWithItsResultsAndIgnoresLateMinimaxResult() {
+    fun deletesBoardWithItsResultsAndIgnoresLateMinimaxResult() {
         // Arrange
         val writer: String = user("writer")
         val boardId: Int = board(1)
@@ -311,7 +314,7 @@ public class ProtocolApiTests {
         deals.saveResult(CalculationFinished(boardId, revision, null, CalculationError.TIMEOUT))
         val gone: ResultActions = mvc.perform(apiGet("/api/boards/{board}", boardId))
         val analysis: ResultActions = mvc.perform(apiGet("/api/boards/{board}/minimax", boardId))
-        val remaining: ResultActions = mvc.perform(apiGet("/api/boards/{board}/entries", otherBoardId))
+        val remaining: ResultActions = mvc.perform(apiGet(ENTRIES_PATH, otherBoardId))
 
         // Assert
         deleted.andExpect(MockMvcResultMatchers.status().isNoContent())
@@ -346,7 +349,7 @@ public class ProtocolApiTests {
         // Assert
         result
             .andExpect(MockMvcResultMatchers.status().isOk())
-            .andExpect(MockMvcResultMatchers.jsonPath("$.points").value(420))
+            .andExpect(MockMvcResultMatchers.jsonPath(POINTS_JSON_PATH).value(420))
             .andExpect(MockMvcResultMatchers.jsonPath("$.protocol[0].entry.contract").value("4S"))
             .andExpect(MockMvcResultMatchers.jsonPath("$.protocol[0].entry.declarer").value("N"))
             .andExpect(MockMvcResultMatchers.jsonPath("$.protocol[0].entry.lead").value("cK"))
@@ -398,8 +401,8 @@ public class ProtocolApiTests {
             .andExpect(MockMvcResultMatchers.status().isOk())
 
         // Act
-        val firstProtocol: ResultActions = mvc.perform(apiGet("/api/boards/{board}/entries", first))
-        val secondProtocol: ResultActions = mvc.perform(apiGet("/api/boards/{board}/entries", second))
+        val firstProtocol: ResultActions = mvc.perform(apiGet(ENTRIES_PATH, first))
+        val secondProtocol: ResultActions = mvc.perform(apiGet(ENTRIES_PATH, second))
 
         // Assert
         firstProtocol
@@ -455,7 +458,7 @@ public class ProtocolApiTests {
         val missingUser: UUID = UUID.randomUUID()
 
         // Act
-        val user: ResultActions = mvc.perform(apiGet("/api/users/{id}", missingUser))
+        val user: ResultActions = mvc.perform(apiGet(USER_PATH, missingUser))
         val protocol: ResultActions = mvc.perform(apiGet("/api/boards/9999/entries"))
         val missingWriter: ResultActions =
             mvc.perform(entryRequest(board, missingUser.toString(), "mp", entry("4S", "N", 0)))
@@ -499,7 +502,7 @@ public class ProtocolApiTests {
         // Arrange
         user("alice")
         val request: MockHttpServletRequestBuilder =
-            apiPost("/api/users")
+            apiPost(USERS_PATH)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"username\":\"alice\",\"name\":\"Other\",\"surname\":\"User\"}")
 
@@ -522,13 +525,13 @@ public class ProtocolApiTests {
     fun validatesRequestBodyUuidPathAndMethodInsteadOfReturning500() {
         // Arrange
         val invalidUser: MockHttpServletRequestBuilder =
-            apiPost("/api/users").contentType(MediaType.APPLICATION_JSON).content("{}")
+            apiPost(USERS_PATH).contentType(MediaType.APPLICATION_JSON).content("{}")
         val invalidBoard: MockHttpServletRequestBuilder =
-            apiPost("/api/boards")
+            apiPost(BOARDS_PATH)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"number\":0}")
         val invalidJson: MockHttpServletRequestBuilder =
-            apiPost("/api/boards").contentType(MediaType.APPLICATION_JSON).content("not-json")
+            apiPost(BOARDS_PATH).contentType(MediaType.APPLICATION_JSON).content("not-json")
 
         // Act
         val user: ResultActions = mvc.perform(invalidUser)
@@ -537,7 +540,7 @@ public class ProtocolApiTests {
         val negativeId: ResultActions = mvc.perform(apiGet("/api/boards/-1"))
         val invalidUuid: ResultActions = mvc.perform(apiGet("/api/users/not-a-uuid"))
         val unsupportedMethod: ResultActions =
-            mvc.perform(MockMvcRequestBuilders.put("/api/boards").contextPath("/api"))
+            mvc.perform(MockMvcRequestBuilders.put(BOARDS_PATH).contextPath(API_CONTEXT_PATH))
         val unknownResource: ResultActions = mvc.perform(apiGet("/api/unknown-resource"))
 
         // Assert
@@ -583,8 +586,8 @@ public class ProtocolApiTests {
         val user: ResultActions =
             mvc.perform(
                 MockMvcRequestBuilders
-                    .put("/api/users/{id}", writer)
-                    .contextPath("/api")
+                    .put(USER_PATH, writer)
+                    .contextPath(API_CONTEXT_PATH)
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("{}"),
             )
@@ -592,7 +595,7 @@ public class ProtocolApiTests {
             mvc.perform(
                 MockMvcRequestBuilders
                     .put("/api/boards/{board}/entries/{user}/mp", board, writer)
-                    .contextPath("/api")
+                    .contextPath(API_CONTEXT_PATH)
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(entry("4S", "N", 0)),
             )
@@ -619,9 +622,9 @@ public class ProtocolApiTests {
             )
 
         // Act
-        val user: ResultActions = mvc.perform(apiGet("/api/users/{id}", id))
-        val exactSurname: ResultActions = mvc.perform(apiGet("/api/users/by-surname").param("surname", " Example "))
-        val trimmedSurname: ResultActions = mvc.perform(apiGet("/api/users/by-surname").param("surname", "Example"))
+        val user: ResultActions = mvc.perform(apiGet(USER_PATH, id))
+        val exactSurname: ResultActions = mvc.perform(apiGet(USERS_BY_SURNAME_PATH).param("surname", " Example "))
+        val trimmedSurname: ResultActions = mvc.perform(apiGet(USERS_BY_SURNAME_PATH).param("surname", "Example"))
 
         // Assert
         user
@@ -646,7 +649,7 @@ public class ProtocolApiTests {
         // Arrange
         user("u".repeat(255))
         val request: MockHttpServletRequestBuilder =
-            apiPost("/api/users")
+            apiPost(USERS_PATH)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"username\":\"" + "u".repeat(256) + "\",\"name\":\"Player\",\"surname\":\"Example\"}")
 
@@ -670,7 +673,7 @@ public class ProtocolApiTests {
         val result: MvcResult =
             mvc
                 .perform(
-                    apiPost("/api/users").contentType(MediaType.APPLICATION_JSON).content(body),
+                    apiPost(USERS_PATH).contentType(MediaType.APPLICATION_JSON).content(body),
                 ).andExpect(MockMvcResultMatchers.status().isCreated())
                 .andReturn()
         return JsonPath.read<String>(result.getResponse().getContentAsString(), "$")
@@ -681,7 +684,7 @@ public class ProtocolApiTests {
         val result: MvcResult =
             mvc
                 .perform(
-                    apiPost("/api/boards")
+                    apiPost(BOARDS_PATH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"number\":" + number + "}"),
                 ).andExpect(MockMvcResultMatchers.status().isCreated())
@@ -702,17 +705,17 @@ public class ProtocolApiTests {
     private fun apiGet(
         path: String,
         vararg variables: Any?,
-    ): MockHttpServletRequestBuilder = MockMvcRequestBuilders.get(path, *variables).contextPath("/api")
+    ): MockHttpServletRequestBuilder = MockMvcRequestBuilders.get(path, *variables).contextPath(API_CONTEXT_PATH)
 
     private fun apiPost(
         path: String,
         vararg variables: Any?,
-    ): MockHttpServletRequestBuilder = MockMvcRequestBuilders.post(path, *variables).contextPath("/api")
+    ): MockHttpServletRequestBuilder = MockMvcRequestBuilders.post(path, *variables).contextPath(API_CONTEXT_PATH)
 
     private fun apiDelete(
         path: String,
         vararg variables: Any?,
-    ): MockHttpServletRequestBuilder = MockMvcRequestBuilders.delete(path, *variables).contextPath("/api")
+    ): MockHttpServletRequestBuilder = MockMvcRequestBuilders.delete(path, *variables).contextPath(API_CONTEXT_PATH)
 
     private fun entry(
         contract: String,

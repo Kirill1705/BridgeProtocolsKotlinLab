@@ -43,6 +43,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
+private const val PASS_CONTRACT = "pass"
+
 private val Felt = Color(0xFF12463B)
 private val Paper = Color(0xFFF6F4ED)
 private val Ink = Color(0xFF182A24)
@@ -73,7 +75,7 @@ private val Colors =
     )
 
 @Composable
-public fun BridgeApp(
+fun BridgeApp(
     model: BridgeViewModel,
     backHandler: @Composable (Boolean, () -> Unit) -> Unit = { _, _ -> },
 ) {
@@ -265,7 +267,7 @@ private fun EntryRow(
 }
 
 @Composable
-public fun Hero(
+fun Hero(
     title: String,
     description: String,
     actions: @Composable () -> Unit = {},
@@ -280,7 +282,7 @@ public fun Hero(
 }
 
 @Composable
-public fun SectionTitle(
+fun SectionTitle(
     title: String,
     action: String? = null,
     onAction: () -> Unit = {},
@@ -293,14 +295,14 @@ public fun SectionTitle(
 }
 
 @Composable
-public fun PaperCard(content: @Composable ColumnScope.() -> Unit) {
+fun PaperCard(content: @Composable ColumnScope.() -> Unit) {
     Surface(Modifier.fillMaxWidth(), shape = CardShape, color = Colors.surface, border = BorderStroke(1.dp, Line)) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
     }
 }
 
 @Composable
-public fun Notice(
+fun Notice(
     message: String,
     error: Boolean = false,
     action: String? = null,
@@ -325,7 +327,7 @@ public fun Notice(
 }
 
 @Composable
-public fun Busy(message: String) {
+fun Busy(message: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
         Text(message, color = Muted, style = MaterialTheme.typography.bodyMedium)
@@ -333,7 +335,7 @@ public fun Busy(message: String) {
 }
 
 @Composable
-public fun LoadNotice(
+fun LoadNotice(
     loading: Boolean,
     error: String?,
     retry: () -> Unit,
@@ -350,7 +352,7 @@ private fun SuitBadge() {
 }
 
 @Composable
-public fun Tag(label: String) {
+fun Tag(label: String) {
     val shape = RoundedCornerShape(8.dp)
     Text(label, Modifier.background(Wash, shape).border(1.dp, Line, shape).padding(horizontal = 9.dp, vertical = 5.dp), color = Felt)
 }
@@ -367,7 +369,7 @@ private fun boardDetails(board: Board): String {
 }
 
 private fun entryDetails(entry: Entry): String {
-    if (entry.contract.equals("pass", ignoreCase = true)) return "Распасовка"
+    if (entry.contract.equals(PASS_CONTRACT, ignoreCase = true)) return "Распасовка"
     val strain: Strain? = Strain.fromContract(entry.contract)
     val contract: String =
         if (strain == null) entry.contract else entry.contract.replaceRange(1, 1 + strain.name.length, strain.label)

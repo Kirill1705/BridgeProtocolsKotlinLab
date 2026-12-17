@@ -21,12 +21,12 @@ interface BoardEntryService {
 
     fun getBoardEntries(boardId: Int): List<BoardEntryDto>
 
-    public fun getScoredBoardEntries(
+    fun getScoredBoardEntries(
         boardId: Int,
         countType: String,
     ): Map<BoardEntryDto, Double>
 
-    public fun deleteBoardEntry(
+    fun deleteBoardEntry(
         boardId: Int,
         entryId: UUID,
     )

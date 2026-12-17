@@ -13,14 +13,14 @@ import java.lang.foreign.ValueLayout.JAVA_INT
 import java.nio.file.Path
 
 @Component
-public class DdsSolver(
+class DdsSolver(
     @Value("\${minimax.dds.library-path:}") libraryPath: String,
 ) {
     private val library: Dds by lazy {
         if (libraryPath.isBlank()) Dds.loadEmbedded() else Dds.load(Path.of(libraryPath))
     }
 
-    public fun calculate(deal: Deal): MinimaxTable {
+    fun calculate(deal: Deal): MinimaxTable {
         val dds: Dds = library
         Arena.ofConfined().use { arena ->
             val input: MemorySegment = arena.allocate(Dds.DD_TABLE_DEAL_PBN)

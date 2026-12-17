@@ -17,7 +17,7 @@ import thor.bridgeclient.androidBridgeApi
 
 private const val DEFAULT_SERVER = "http://10.0.2.2:8080/api"
 
-public class MainActivity : ComponentActivity() {
+class MainActivity : ComponentActivity() {
     private val model: BridgeViewModel by viewModels {
         viewModelFactory {
             initializer {
@@ -29,7 +29,7 @@ public class MainActivity : ComponentActivity() {
         }
     }
 
-    public override fun onCreate(savedInstanceState: Bundle?) {
+    override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {

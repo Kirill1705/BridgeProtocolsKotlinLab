@@ -15,13 +15,13 @@ import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 
-public class CalculationFailed(
-    public val error: CalculationError,
+class CalculationFailed(
+    val error: CalculationError,
     message: String,
 ) : RuntimeException(message)
 
 @Service
-public class MinimaxCalculator(
+class MinimaxCalculator(
     private val solver: DdsSolver,
     @Value("\${minimax.calculation-timeout-ms:10000}") private val timeoutMs: Long,
 ) : AutoCloseable {
@@ -39,7 +39,7 @@ public class MinimaxCalculator(
                 .factory(),
         )
 
-    public suspend fun calculate(deal: Deal): MinimaxTable {
+    suspend fun calculate(deal: Deal): MinimaxTable {
         val validated: Deal =
             try {
                 deal.validated()
@@ -86,7 +86,7 @@ public class MinimaxCalculator(
         result.completeExceptionally(CalculationFailed(CalculationError.DDS_UNAVAILABLE, "DDS calculation failed"))
     }
 
-    public override fun close() {
+    override fun close() {
         executor.shutdown()
         try {
             if (!executor.awaitTermination(timeoutMs, TimeUnit.MILLISECONDS)) executor.shutdownNow()

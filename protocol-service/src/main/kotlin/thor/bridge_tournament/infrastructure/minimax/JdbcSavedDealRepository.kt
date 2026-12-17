@@ -15,12 +15,15 @@ import tools.jackson.databind.ObjectMapper
 import java.sql.ResultSet
 import java.util.UUID
 
+private const val REVISION = "revision"
+private const val ERROR = "error"
+
 @Repository
-public class JdbcSavedDealRepository(
+class JdbcSavedDealRepository(
     private val jdbc: JdbcClient,
     private val json: ObjectMapper,
 ) : SavedDealRepository {
-    public override fun save(request: CalculationRequested) {
+    override fun save(request: CalculationRequested) {
         jdbc
             .sql(
                 """
@@ -32,7 +35,7 @@ public class JdbcSavedDealRepository(
                     published = FALSE, tricks = NULL, error = NULL
                 """.trimIndent(),
             ).param("id", request.boardId)
-            .param("revision", request.revision)
+            .param(REVISION, request.revision)
             .param("north", request.deal.north)
             .param("east", request.deal.east)
             .param("south", request.deal.south)
@@ -40,24 +43,24 @@ public class JdbcSavedDealRepository(
             .update()
     }
 
-    public override fun find(boardId: Int): DealAnalysis? =
+    override fun find(boardId: Int): DealAnalysis? =
         jdbc
             .sql("SELECT revision, tricks, error FROM board_deals WHERE board_id = :id")
             .param("id", boardId)
             .query { row: ResultSet, _: Int ->
                 val result: MinimaxTable? = row.getString("tricks")?.let { json.readValue(it, MinimaxTable::class.java) }
-                val error: CalculationError? = row.getString("error")?.let(CalculationError::valueOf)
+                val error: CalculationError? = row.getString(ERROR)?.let(CalculationError::valueOf)
                 val status: AnalysisStatus =
                     when {
                         result != null -> AnalysisStatus.READY
                         error != null -> AnalysisStatus.FAILED
                         else -> AnalysisStatus.PENDING
                     }
-                DealAnalysis(boardId, row.getObject("revision", UUID::class.java), status, result, error)
+                DealAnalysis(boardId, row.getObject(REVISION, UUID::class.java), status, result, error)
             }.optional()
             .orElse(null)
 
-    public override fun nextUnpublished(): CalculationRequested? =
+    override fun nextUnpublished(): CalculationRequested? =
         jdbc
             .sql(
                 """
@@ -68,26 +71,26 @@ public class JdbcSavedDealRepository(
             ).query { row: ResultSet, _: Int ->
                 CalculationRequested(
                     row.getInt("board_id"),
-                    row.getObject("revision", UUID::class.java),
+                    row.getObject(REVISION, UUID::class.java),
                     Deal(row.getString("north"), row.getString("east"), row.getString("south"), row.getString("west")),
                 )
             }.optional()
             .orElse(null)
 
-    public override fun markPublished(request: CalculationRequested) {
+    override fun markPublished(request: CalculationRequested) {
         jdbc
             .sql("UPDATE board_deals SET published = TRUE WHERE board_id = :id AND revision = :revision")
             .param("id", request.boardId)
-            .param("revision", request.revision)
+            .param(REVISION, request.revision)
             .update()
     }
 
     @Transactional
-    public override fun saveResult(result: CalculationFinished) {
+    override fun saveResult(result: CalculationFinished) {
         val inserted: Int =
             jdbc
                 .sql("INSERT INTO minimax_result_inbox (revision) VALUES (:revision) ON CONFLICT DO NOTHING")
-                .param("revision", result.revision)
+                .param(REVISION, result.revision)
                 .update()
         if (inserted == 0) return
 
@@ -98,9 +101,9 @@ public class JdbcSavedDealRepository(
                 WHERE board_id = :id AND revision = :revision AND tricks IS NULL AND error IS NULL
                 """.trimIndent(),
             ).param("id", result.boardId)
-            .param("revision", result.revision)
+            .param(REVISION, result.revision)
             .param("tricks", result.table?.let(json::writeValueAsString))
-            .param("error", result.error?.name)
+            .param(ERROR, result.error?.name)
             .update()
     }
 }

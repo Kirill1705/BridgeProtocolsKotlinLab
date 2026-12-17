@@ -4,7 +4,7 @@ import thor.bridgeminimax.grpc.MinimaxRequest
 import thor.bridgeminimax.grpc.MinimaxResponse
 import thor.bridgeminimax.grpc.Tricks
 
-public fun Deal.toGrpc(): MinimaxRequest =
+fun Deal.toGrpc(): MinimaxRequest =
     MinimaxRequest
         .newBuilder()
         .setNorth(north)
@@ -13,9 +13,9 @@ public fun Deal.toGrpc(): MinimaxRequest =
         .setWest(west)
         .build()
 
-public fun MinimaxRequest.toDeal(): Deal = Deal(north, east, south, west)
+fun MinimaxRequest.toDeal(): Deal = Deal(north, east, south, west)
 
-public fun MinimaxTable.toGrpc(): MinimaxResponse =
+fun MinimaxTable.toGrpc(): MinimaxResponse =
     MinimaxResponse
         .newBuilder()
         .setNorth(north.toGrpc())
@@ -24,7 +24,7 @@ public fun MinimaxTable.toGrpc(): MinimaxResponse =
         .setWest(west.toGrpc())
         .build()
 
-public fun MinimaxResponse.toTable(): MinimaxTable {
+fun MinimaxResponse.toTable(): MinimaxTable {
     require(hasNorth() && hasEast() && hasSouth() && hasWest()) { "Incomplete minimax table" }
     return MinimaxTable(north.toCounts(), east.toCounts(), south.toCounts(), west.toCounts())
 }

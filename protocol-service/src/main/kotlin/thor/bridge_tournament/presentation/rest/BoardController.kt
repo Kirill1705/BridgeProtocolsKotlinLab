@@ -33,7 +33,7 @@ class BoardController(
 
     @DeleteMapping("/{boardId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public fun deleteBoard(
+    fun deleteBoard(
         @PathVariable @Positive boardId: Int,
     ): Unit = boardService.deleteBoard(boardId)
 

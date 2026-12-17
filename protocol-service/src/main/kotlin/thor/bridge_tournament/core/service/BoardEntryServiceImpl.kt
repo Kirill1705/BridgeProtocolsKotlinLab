@@ -47,7 +47,7 @@ class BoardEntryServiceImpl(
 
     override fun getBoardEntries(boardId: Int): List<BoardEntryDto> = boardEntryManager.getBoardEntries(boardId)
 
-    public override fun getScoredBoardEntries(
+    override fun getScoredBoardEntries(
         boardId: Int,
         countType: String,
     ): Map<BoardEntryDto, Double> {
@@ -59,7 +59,7 @@ class BoardEntryServiceImpl(
         return boardEntryManager.getScoredBoardEntries(boardId, calculator)
     }
 
-    public override fun deleteBoardEntry(
+    override fun deleteBoardEntry(
         boardId: Int,
         entryId: UUID,
     ): Unit = boardEntryManager.deleteBoardEntry(boardId, entryId)
