@@ -21,10 +21,11 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
+private const val CHECK_STATUS_LABEL = "Проверить статус"
 private val TrickColumns: List<Strain> = Strain.pbnOrder + Strain.NT
 
 @Composable
-public fun AnalysisScreen(
+fun AnalysisScreen(
     page: Page.Analysis,
     submitting: Boolean,
     model: BridgeViewModel,
@@ -33,7 +34,7 @@ public fun AnalysisScreen(
     val analysis: DealAnalysis? = page.load.value
     val error: String? = page.load.error
     if (page.load.loading) Busy("Проверяем состояние расчёта…")
-    if (error != null) Notice(error, error = true, action = "Проверить статус", onAction = model::loadAnalysis)
+    if (error != null) Notice(error, error = true, action = CHECK_STATUS_LABEL, onAction = model::loadAnalysis)
     if (analysis != null) {
         SavedAnalysis(analysis, page.polling, page.load.loading || error != null, model::loadAnalysis)
         return
@@ -46,7 +47,7 @@ public fun AnalysisScreen(
     page.previewError?.let { Notice(it, error = true, action = "Повторить", onAction = model::preview) }
     page.submitError?.let {
         if (page.verify) {
-            Notice(it, error = true, action = "Проверить статус", onAction = model::loadAnalysis)
+            Notice(it, error = true, action = CHECK_STATUS_LABEL, onAction = model::loadAnalysis)
         } else {
             Notice(it, error = true)
         }
@@ -100,7 +101,7 @@ private fun SavedAnalysis(
             if (polling) {
                 Busy("Расклад сохранён, идёт расчёт…")
             } else if (!refreshing) {
-                Notice("Расклад сохранён. Расчёт ещё не завершён.", action = "Проверить статус", onAction = refresh)
+                Notice("Расклад сохранён. Расчёт ещё не завершён.", action = CHECK_STATUS_LABEL, onAction = refresh)
             }
         }
 

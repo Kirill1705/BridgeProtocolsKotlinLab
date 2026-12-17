@@ -17,7 +17,7 @@ import thor.bridge_tournament.core.mapping.BoardMapper
 import thor.bridge_tournament.core.port.dto.board.BoardDto
 import java.util.UUID
 
-internal class BoardDomainTests {
+private class BoardDomainTests {
     @ParameterizedTest
     @CsvSource(
         "1,N,NO_ONE",

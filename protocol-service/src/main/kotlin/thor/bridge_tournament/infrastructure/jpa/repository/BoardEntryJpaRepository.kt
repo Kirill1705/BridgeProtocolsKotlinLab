@@ -18,7 +18,7 @@ interface BoardEntryJpaRepository : JpaRepository<BoardEntryEntity, UUID> {
 
     @Modifying
     @Query("DELETE FROM BoardEntryEntity be WHERE be.board.id = :boardId AND be.id = :entryId")
-    public fun deleteEntry(
+    fun deleteEntry(
         boardId: Int,
         entryId: UUID,
     )

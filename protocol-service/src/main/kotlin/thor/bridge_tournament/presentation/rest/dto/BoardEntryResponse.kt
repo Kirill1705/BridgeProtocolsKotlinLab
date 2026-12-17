@@ -17,7 +17,7 @@ data class BoardEntryResponse(
     )
 
     companion object {
-        public fun protocolRows(protocol: Map<BoardEntryDto, Double>): List<ProtocolRow> =
+        fun protocolRows(protocol: Map<BoardEntryDto, Double>): List<ProtocolRow> =
             protocol.entries
                 .map { ProtocolRow(it.key, it.value) }
                 .sortedBy { it.entry.id }

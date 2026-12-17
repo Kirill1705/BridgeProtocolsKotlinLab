@@ -8,12 +8,12 @@ import thor.bridgeminimax.contracts.MinimaxTable
 import java.util.UUID
 
 @Service
-public class BoardMinimaxService(
+class BoardMinimaxService(
     private val boards: BoardService,
     private val deals: SavedDealRepository,
     private val preview: MinimaxPreview,
 ) {
-    public fun save(
+    fun save(
         boardId: Int,
         deal: Deal,
     ): DealAnalysis {
@@ -24,7 +24,7 @@ public class BoardMinimaxService(
         return DealAnalysis(boardId, revision, AnalysisStatus.PENDING)
     }
 
-    public fun getAnalysis(boardId: Int): DealAnalysis = deals.find(boardId) ?: throw SavedDealNotFound(boardId)
+    fun getAnalysis(boardId: Int): DealAnalysis = deals.find(boardId) ?: throw SavedDealNotFound(boardId)
 
-    public suspend fun preview(deal: Deal): MinimaxTable = preview.calculate(deal.validated())
+    suspend fun preview(deal: Deal): MinimaxTable = preview.calculate(deal.validated())
 }

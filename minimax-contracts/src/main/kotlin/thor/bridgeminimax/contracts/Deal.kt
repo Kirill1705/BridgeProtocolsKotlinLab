@@ -2,13 +2,13 @@ package thor.bridgeminimax.contracts
 
 import java.util.Locale
 
-public data class Deal(
-    public val north: String,
-    public val east: String,
-    public val south: String,
-    public val west: String,
+data class Deal(
+    val north: String,
+    val east: String,
+    val south: String,
+    val west: String,
 ) {
-    public fun validated(): Deal {
+    fun validated(): Deal {
         val normalized = Deal(normalize(north), normalize(east), normalize(south), normalize(west))
         val seen: MutableSet<String> = mutableSetOf()
         for ((direction, hand) in listOf(
@@ -32,7 +32,7 @@ public data class Deal(
         return normalized
     }
 
-    public fun toPbn(): String = "N:$north $east $south $west"
+    fun toPbn(): String = "N:$north $east $south $west"
 
     private fun normalize(hand: String): String = hand.trim().uppercase(Locale.ROOT)
 

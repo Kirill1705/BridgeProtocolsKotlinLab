@@ -10,5 +10,5 @@ interface BoardRepository {
 
     fun getAllBoards(): List<BoardDto>
 
-    public fun deleteById(id: Int)
+    fun deleteById(id: Int)
 }

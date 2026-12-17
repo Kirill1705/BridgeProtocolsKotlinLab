@@ -44,37 +44,40 @@ import java.time.Duration
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
+private const val API_CONTEXT_PATH = "/api"
+
 @SpringBootTest
 @AutoConfigureMockMvc
 @Testcontainers
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
-public class MinimaxFlowTests
+class MinimaxFlowTests
     @Autowired
-    public constructor(
+    constructor(
         private val mvc: MockMvc,
         private val json: ObjectMapper,
         private val deals: SavedDealRepository,
         private val jdbc: JdbcClient,
     ) {
         @Test
-        public fun savesNativeResultThroughKafkaAndPreviewsThroughGrpc() {
+        fun savesNativeResultThroughKafkaAndPreviewsThroughGrpc() {
             // Arrange
             val boardId: Int = createBoard()
+            val previewRequest =
+                post("/api/minimax/preview")
+                    .contextPath(API_CONTEXT_PATH)
+                    .contentType(APPLICATION_JSON)
+                    .content(dealJson(deal))
 
             withWorker {
                 // Act
                 val accepted: MvcResult = saveDeal(boardId, deal)
-                val preview: MvcResult =
-                    mvc
-                        .perform(post("/api/minimax/preview").contextPath("/api").contentType(APPLICATION_JSON).content(dealJson(deal)))
-                        .andExpect(request().asyncStarted())
-                        .andReturn()
+                val preview: MvcResult = mvc.perform(previewRequest).andExpect(request().asyncStarted()).andReturn()
 
                 // Assert
                 val revision: String = json.readTree(accepted.response.contentAsString).path("revision").asString()
                 await().atMost(Duration.ofSeconds(40)).untilAsserted {
                     mvc
-                        .perform(get("/api/boards/{id}/minimax", boardId).contextPath("/api"))
+                        .perform(get("/api/boards/{id}/minimax", boardId).contextPath(API_CONTEXT_PATH))
                         .andExpect(status().isOk())
                         .andExpect(jsonPath("$.status").value("READY"))
                         .andExpect(jsonPath("$.revision").value(revision))
@@ -93,7 +96,7 @@ public class MinimaxFlowTests
         }
 
         @Test
-        public fun publishesNativeFailureAndRejectsDuplicatedCards() {
+        fun publishesNativeFailureAndRejectsDuplicatedCards() {
             // Arrange
             val failedBoardId: Int = createBoard()
             val invalidBoardId: Int = createBoard()
@@ -107,17 +110,17 @@ public class MinimaxFlowTests
                     mvc
                         .perform(
                             post("/api/boards/{id}/deal", invalidBoardId)
-                                .contextPath("/api")
+                                .contextPath(API_CONTEXT_PATH)
                                 .contentType(APPLICATION_JSON)
                                 .content(dealJson(invalidDeal)),
                         ).andReturn()
 
                 // Assert
                 assertEquals(400, invalid.response.status)
-                mvc.perform(get("/api/boards/{id}/minimax", invalidBoardId).contextPath("/api")).andExpect(status().isNotFound())
+                mvc.perform(get("/api/boards/{id}/minimax", invalidBoardId).contextPath(API_CONTEXT_PATH)).andExpect(status().isNotFound())
                 await().atMost(Duration.ofSeconds(40)).untilAsserted {
                     mvc
-                        .perform(get("/api/boards/{id}/minimax", failedBoardId).contextPath("/api"))
+                        .perform(get("/api/boards/{id}/minimax", failedBoardId).contextPath(API_CONTEXT_PATH))
                         .andExpect(status().isOk())
                         .andExpect(jsonPath("$.status").value("FAILED"))
                         .andExpect(jsonPath("$.error").value("DDS_UNAVAILABLE"))
@@ -126,7 +129,7 @@ public class MinimaxFlowTests
         }
 
         @Test
-        public fun discardsStaleAndDuplicateResults() {
+        fun discardsStaleAndDuplicateResults() {
             // Arrange
             val boardId: Int = createBoard()
             val oldRevision: UUID = UUID.randomUUID()
@@ -180,7 +183,7 @@ public class MinimaxFlowTests
 
         private fun createBoard(): Int =
             mvc
-                .perform(post("/api/boards").contextPath("/api").contentType(APPLICATION_JSON).content("""{"number":1}"""))
+                .perform(post("/api/boards").contextPath(API_CONTEXT_PATH).contentType(APPLICATION_JSON).content("""{"number":1}"""))
                 .andExpect(status().isCreated())
                 .andReturn()
                 .response.contentAsString
@@ -193,7 +196,7 @@ public class MinimaxFlowTests
             mvc
                 .perform(
                     post("/api/boards/{id}/deal", boardId)
-                        .contextPath("/api")
+                        .contextPath(API_CONTEXT_PATH)
                         .contentType(APPLICATION_JSON)
                         .content(dealJson(value)),
                 ).andExpect(status().isAccepted())
@@ -245,18 +248,18 @@ public class MinimaxFlowTests
                 false
             }
 
-        public companion object {
+        companion object {
             @Container
             @JvmField
-            public val postgres: PostgreSQLContainer = PostgreSQLContainer("postgres:16-alpine")
+            val postgres: PostgreSQLContainer = PostgreSQLContainer("postgres:16-alpine")
 
             @Container
             @JvmField
-            public val workerPostgres: PostgreSQLContainer = PostgreSQLContainer("postgres:16-alpine")
+            val workerPostgres: PostgreSQLContainer = PostgreSQLContainer("postgres:16-alpine")
 
             @Container
             @JvmField
-            public val kafka: KafkaContainer = KafkaContainer("apache/kafka:4.2.0")
+            val kafka: KafkaContainer = KafkaContainer("apache/kafka:4.2.0")
 
             private val grpcPort: Int = ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { it.localPort }
 
@@ -270,7 +273,7 @@ public class MinimaxFlowTests
 
             @DynamicPropertySource
             @JvmStatic
-            public fun services(registry: DynamicPropertyRegistry) {
+            fun services(registry: DynamicPropertyRegistry) {
                 registry.add("spring.datasource.url") { postgres.jdbcUrl }
                 registry.add("spring.datasource.username") { postgres.username }
                 registry.add("spring.datasource.password") { postgres.password }

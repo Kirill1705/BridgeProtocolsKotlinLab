@@ -8,12 +8,12 @@ import org.springframework.stereotype.Component
 import thor.bridgeminimax.contracts.MinimaxTopics
 
 @Component
-public class MinimaxResultPublisher(
+class MinimaxResultPublisher(
     private val messages: CalculationMessages,
     private val kafka: KafkaTemplate<String, String>,
 ) {
     @Scheduled(fixedDelayString = "\${minimax.outbox-delay-ms:250}")
-    public fun publishPending() {
+    fun publishPending() {
         val result: PendingResult = messages.nextUnpublished() ?: return
         runBlocking {
             kafka.send(MinimaxTopics.RESULTS, result.boardId.toString(), result.payload).await()

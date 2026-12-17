@@ -19,13 +19,13 @@ import thor.bridgeminimax.grpc.MinimaxServiceGrpcKt.MinimaxServiceCoroutineStub
 import java.util.concurrent.TimeUnit
 
 @Component
-public class GrpcMinimaxPreview(
+class GrpcMinimaxPreview(
     channels: GrpcChannelFactory,
     @Value("\${bridge.minimax.preview-timeout-ms:12000}") private val timeoutMs: Long,
 ) : MinimaxPreview {
     private val stub: MinimaxServiceCoroutineStub = MinimaxServiceCoroutineStub(channels.createChannel("minimax"))
 
-    public override suspend fun calculate(deal: Deal): MinimaxTable {
+    override suspend fun calculate(deal: Deal): MinimaxTable {
         val request: MinimaxRequest = deal.toGrpc()
         val call: MinimaxServiceCoroutineStub = stub.withDeadlineAfter(timeoutMs, TimeUnit.MILLISECONDS)
         val response: MinimaxResponse =

@@ -8,16 +8,11 @@ class ImpTranslationScale(
     private val nodes: TreeSet<ImpTranslationNode> = TreeSet<ImpTranslationNode>()
 
     init {
-        this.nodes.addAll(nodes)
-        var prev: ImpTranslationNode? = null
-        for (node in this.nodes) {
-            if (prev == null) {
-                prev = node
-                continue
-            }
-            if (node.min <= prev.max || node.imps != prev.imps + 1) throw RuntimeException("Invalid imp translation scale")
-            prev = node
+        val sortedNodes = nodes.sorted()
+        for ((previous, current) in sortedNodes.zipWithNext()) {
+            require(current.min > previous.max && current.imps == previous.imps + 1) { "Invalid imp translation scale" }
         }
+        this.nodes.addAll(sortedNodes)
     }
 
     fun translate(points: Int): Int {

@@ -14,23 +14,23 @@ import thor.bridgeminimax.contracts.Deal
 import thor.bridgeminimax.contracts.MinimaxTable
 
 @RestController
-public class MinimaxController(
+class MinimaxController(
     private val minimax: BoardMinimaxService,
 ) {
     @PostMapping("/boards/{boardId}/deal")
     @ResponseStatus(HttpStatus.ACCEPTED)
-    public fun saveDeal(
+    fun saveDeal(
         @PathVariable @Positive boardId: Int,
         @RequestBody deal: Deal,
     ): DealAnalysis = minimax.save(boardId, deal)
 
     @GetMapping("/boards/{boardId}/minimax")
-    public fun getAnalysis(
+    fun getAnalysis(
         @PathVariable @Positive boardId: Int,
     ): DealAnalysis = minimax.getAnalysis(boardId)
 
     @PostMapping("/minimax/preview")
-    public suspend fun preview(
+    suspend fun preview(
         @RequestBody deal: Deal,
     ): MinimaxTable = minimax.preview(deal)
 }

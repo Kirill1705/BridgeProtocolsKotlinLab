@@ -64,12 +64,12 @@ class BoardEntryManager(
         )
     }
 
-    public fun getBoardEntries(boardId: Int): List<BoardEntryDto> {
+    fun getBoardEntries(boardId: Int): List<BoardEntryDto> {
         boardRepository.getById(boardId).orElseThrow { BoardNotFoundException(boardId) }
         return findBoardEntries(boardId).map(BoardEntryMapper::toDto)
     }
 
-    public fun getScoredBoardEntries(
+    fun getScoredBoardEntries(
         boardId: Int,
         calculator: BoardCalculator,
     ): Map<BoardEntryDto, Double> {
@@ -77,7 +77,7 @@ class BoardEntryManager(
         return calculateScores(boardId, calculator)
     }
 
-    public fun deleteBoardEntry(
+    fun deleteBoardEntry(
         boardId: Int,
         entryId: UUID,
     ): Unit = boardEntryRepository.deleteByBoardIdAndId(boardId, entryId)

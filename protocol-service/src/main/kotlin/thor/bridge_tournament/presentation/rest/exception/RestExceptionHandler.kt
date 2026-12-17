@@ -20,7 +20,7 @@ class RestExceptionHandler : ResponseEntityExceptionHandler() {
         DomainValidationException::class,
         IllegalArgumentException::class,
     )
-    public fun handleValidation(exception: RuntimeException): ProblemDetail =
+    fun handleValidation(exception: RuntimeException): ProblemDetail =
         ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.message ?: "Request failed")
 
     @ExceptionHandler(
@@ -28,11 +28,11 @@ class RestExceptionHandler : ResponseEntityExceptionHandler() {
         UserNotFoundException::class,
         SavedDealNotFound::class,
     )
-    public fun handleNotFound(exception: RuntimeException): ProblemDetail =
+    fun handleNotFound(exception: RuntimeException): ProblemDetail =
         ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.message ?: "Request failed")
 
     @ExceptionHandler(MinimaxPreviewFailed::class)
-    public fun handleMinimaxFailure(exception: MinimaxPreviewFailed): ProblemDetail =
+    fun handleMinimaxFailure(exception: MinimaxPreviewFailed): ProblemDetail =
         when (exception.reason) {
             PreviewFailure.TIMEOUT -> {
                 ProblemDetail.forStatusAndDetail(HttpStatus.GATEWAY_TIMEOUT, "Minimax calculation timed out")
@@ -48,7 +48,7 @@ class RestExceptionHandler : ResponseEntityExceptionHandler() {
         }
 
     @ExceptionHandler(Exception::class)
-    public fun handleUnexpected(exception: Exception?): ProblemDetail {
+    fun handleUnexpected(exception: Exception?): ProblemDetail {
         log.error("Unexpected REST request failure", exception)
         return ProblemDetail.forStatusAndDetail(
             HttpStatus.INTERNAL_SERVER_ERROR,

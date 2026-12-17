@@ -23,9 +23,8 @@ class MedianImpsCalculator(
             val avg = countAverage(entryList)
             for (entry in entryList) {
                 val diff = entry.points - avg
-                var imps = translationScale.translate(abs(diff))
-                if (diff < 0) imps = -imps
-                result[entry] = imps.toDouble()
+                val imps = translationScale.translate(abs(diff))
+                result[entry] = (if (diff < 0) -imps else imps).toDouble()
             }
         }
         return result
@@ -36,11 +35,7 @@ class MedianImpsCalculator(
     private fun countAverage(entries: List<BoardEntry>): Int {
         val realEntries = entries.sortedBy { it.points }
         val throwCount = (realEntries.size * throwAway).toInt()
-        val count = realEntries.size - throwCount * 2
-        var sum = 0
-        for (i in throwCount until realEntries.size - throwCount) {
-            sum += realEntries[i].points
-        }
-        return sum / count
+        val includedEntries = realEntries.subList(throwCount, realEntries.size - throwCount)
+        return includedEntries.sumOf(BoardEntry::points) / includedEntries.size
     }
 }
