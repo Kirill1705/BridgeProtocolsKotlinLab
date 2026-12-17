@@ -3,6 +3,7 @@ package thor.bridgeclient
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -15,6 +16,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -36,10 +38,11 @@ private const val CANCEL_LABEL = "Отмена"
 fun ClientDialog(
     state: ClientState,
     model: BridgeViewModel,
+    onThemeChange: (Boolean) -> Unit,
 ) {
     when (val form: Form? = state.form) {
         is Form.Connection -> {
-            ConnectionDialog(form, model)
+            SettingsDialog(form, model, onThemeChange)
         }
 
         is Form.NewBoard -> {
@@ -109,13 +112,14 @@ private fun DeleteDialog(
 }
 
 @Composable
-private fun ConnectionDialog(
+private fun SettingsDialog(
     form: Form.Connection,
     model: BridgeViewModel,
+    onThemeChange: (Boolean) -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = model::back,
-        title = { Text("Адрес сервера") },
+        title = { Text("Настройки") },
         text = {
             FormColumn {
                 OutlinedTextField(
@@ -128,10 +132,17 @@ private fun ConnectionDialog(
                     isError = form.error != null,
                     supportingText = { Text(form.error ?: "Например, 192.168.1.25:8080") },
                 )
+                Text("Тема", style = MaterialTheme.typography.titleSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = !form.darkTheme, onClick = { model.editTheme(false) }, label = { Text("Светлая") })
+                    FilterChip(selected = form.darkTheme, onClick = { model.editTheme(true) }, label = { Text("Тёмная") })
+                }
             }
         },
-        dismissButton = { WarningButton(CANCEL_LABEL, model::back) },
-        confirmButton = { Button(onClick = model::connect) { Text("Подключиться") } },
+        dismissButton = { WarningButton("Закрыть", model::back) },
+        confirmButton = {
+            Button(onClick = { model.connect()?.let { onThemeChange(it.darkTheme) } }) { Text("Применить") }
+        },
     )
 }
 
@@ -248,7 +259,7 @@ private fun EntryFields(
         enabled = enabled,
         label = { Text("Атака") },
         singleLine = true,
-        visualTransformation = LeadNotation,
+        visualTransformation = themedLeadNotation(),
         isError = draft.leadError != null,
         supportingText = { Text(coloredSuits(draft.leadError ?: "Необязательно. Введите cK для ${Strain.C.label}K")) },
     )

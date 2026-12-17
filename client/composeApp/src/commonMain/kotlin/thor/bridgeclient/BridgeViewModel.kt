@@ -43,27 +43,38 @@ class BridgeViewModel(
         }
     }
 
-    fun openConnection() {
-        if (!state.value.submitting) mutableState.update { it.copy(form = Form.Connection(serverEndpoint(it.server))) }
+    fun openConnection(darkTheme: Boolean = false) {
+        if (!state.value.submitting) mutableState.update { it.copy(form = Form.Connection(serverEndpoint(it.server), darkTheme)) }
     }
 
     fun editAddress(value: String) {
         updateForm<Form.Connection> { it.copy(address = value, error = null) }
     }
 
-    fun connect() {
-        val form: Form.Connection = state.value.form as? Form.Connection ?: return
-        val newServer: String? = serverAddress(form.address)
+    fun editTheme(darkTheme: Boolean) {
+        updateForm<Form.Connection> { it.copy(darkTheme = darkTheme) }
+    }
+
+    fun connect(): Form.Connection? {
+        val form: Form.Connection = state.value.form as? Form.Connection ?: return null
+        val currentServer: String = state.value.server
+        val currentEndpoint: String = serverEndpoint(currentServer)
+        val newServer: String? =
+            if (form.address.trim().equals(currentEndpoint, ignoreCase = true)) currentServer else serverAddress(form.address)
         if (newServer == null) {
             updateForm<Form.Connection> { it.copy(error = "Введите адрес и порт в формате адрес:порт.") }
-            return
+            return null
         }
-        val currentServer: String = state.value.server
-        val sameEndpoint: Boolean = serverEndpoint(newServer).equals(serverEndpoint(currentServer), ignoreCase = true)
+        val sameEndpoint: Boolean = serverEndpoint(newServer).equals(currentEndpoint, ignoreCase = true)
         val address: String = if (sameEndpoint) currentServer else newServer
         rememberServer(address)
-        mutableState.update { ClientState(address, scoring = it.scoring) }
-        loadBoards()
+        if (sameEndpoint) {
+            mutableState.update { it.copy(form = null) }
+        } else {
+            mutableState.update { ClientState(address, scoring = it.scoring) }
+            loadBoards()
+        }
+        return form
     }
 
     fun loadBoards() {

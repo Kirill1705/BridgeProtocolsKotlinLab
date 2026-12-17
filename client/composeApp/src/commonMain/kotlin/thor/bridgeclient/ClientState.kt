@@ -49,6 +49,7 @@ sealed interface Form {
 
     data class Connection(
         val address: String,
+        val darkTheme: Boolean = false,
         val error: String? = null,
     ) : Form
 
