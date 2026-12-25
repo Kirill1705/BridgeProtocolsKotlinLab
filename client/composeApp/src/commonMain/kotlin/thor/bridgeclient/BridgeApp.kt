@@ -2,12 +2,15 @@ package thor.bridgeclient
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -23,70 +26,127 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.contentColorFor
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 private const val PASS_CONTRACT = "pass"
+const val DARK_THEME_PREFERENCE_KEY = "darkTheme"
 
-private val Felt = Color(0xFF12463B)
-private val Paper = Color(0xFFF6F4ED)
-private val Ink = Color(0xFF182A24)
-private val Wash = Color(0xFFE5EEE6)
-private val Line = Color(0xFFDBE1D8)
-private val Muted = Color(0xFF54655D)
-private val SuitRed = Color(0xFFAD4238)
-private val CardShape = RoundedCornerShape(18.dp)
-private val Colors =
+private val Blue = Color(0xFF1F5CBD)
+private val Canvas = Color(0xFFF1F5FB)
+private val Navy = Color(0xFF142B4D)
+private val PaleBlue = Color(0xFFE2EDFF)
+private val Line = Color(0xFFD8E1F0)
+private val Muted = Color(0xFF4D5F79)
+private val CardShape = RoundedCornerShape(20.dp)
+private val BridgeShapes =
+    Shapes(
+        extraSmall = RoundedCornerShape(10.dp),
+        small = RoundedCornerShape(12.dp),
+        medium = RoundedCornerShape(16.dp),
+        large = CardShape,
+    )
+private val LightColors =
     lightColorScheme(
-        primary = Felt,
+        primary = Blue,
         onPrimary = Color.White,
-        primaryContainer = Wash,
-        onPrimaryContainer = Felt,
-        surface = Color(0xFFFFFEF9),
-        surfaceContainer = Paper,
-        surfaceContainerHigh = Color(0xFFF0F2EA),
-        onSurface = Ink,
-        background = Paper,
-        onBackground = Ink,
-        surfaceVariant = Wash,
+        primaryContainer = PaleBlue,
+        onPrimaryContainer = Navy,
+        secondary = Color(0xFF087653),
+        onSecondary = Color.White,
+        secondaryContainer = Color(0xFFCCF3E2),
+        onSecondaryContainer = Color(0xFF0A513B),
+        tertiary = Color(0xFFA04B10),
+        onTertiary = Color.White,
+        tertiaryContainer = Color(0xFFFFE6BB),
+        onTertiaryContainer = Color(0xFF743A03),
+        surface = Color.White,
+        surfaceContainer = Canvas,
+        surfaceContainerHigh = Color(0xFFEAF0FA),
+        onSurface = Navy,
+        background = Canvas,
+        onBackground = Navy,
+        surfaceVariant = PaleBlue,
         onSurfaceVariant = Muted,
-        outline = Color(0xFF85938A),
+        outline = Color(0xFF72829A),
         outlineVariant = Line,
-        error = SuitRed,
-        errorContainer = Color(0xFFFFEDE7),
-        onErrorContainer = Color(0xFF742923),
+        error = Color(0xFFB32D37),
+        errorContainer = Color(0xFFFFE7E7),
+        onErrorContainer = Color(0xFF781E26),
+    )
+
+private val DarkColors =
+    darkColorScheme(
+        primary = Color(0xFF9EBFFF),
+        onPrimary = Color(0xFF102749),
+        primaryContainer = Color(0xFF263D61),
+        onPrimaryContainer = Color(0xFFDCE8FF),
+        secondary = Color(0xFF78D9B3),
+        onSecondary = Color(0xFF0A3125),
+        secondaryContainer = Color(0xFF1E463B),
+        onSecondaryContainer = Color(0xFFC4F3E2),
+        tertiary = Color(0xFFFFBE85),
+        onTertiary = Color(0xFF40250E),
+        tertiaryContainer = Color(0xFF553820),
+        onTertiaryContainer = Color(0xFFFFDEB9),
+        background = Color(0xFF111827),
+        onBackground = Color(0xFFF1F5FB),
+        surface = Color(0xFF1B2638),
+        onSurface = Color(0xFFF1F5FB),
+        surfaceContainer = Color(0xFF202C40),
+        surfaceContainerHigh = Color(0xFF27354B),
+        surfaceContainerHighest = Color(0xFF2E3D54),
+        surfaceVariant = Color(0xFF344259),
+        onSurfaceVariant = Color(0xFFC0CDE1),
+        outline = Color(0xFF879AB7),
+        outlineVariant = Color(0xFF455672),
+        error = Color(0xFFFFA9AB),
+        onError = Color(0xFF571721),
+        errorContainer = Color(0xFF612B36),
+        onErrorContainer = Color(0xFFFFDADB),
     )
 
 @Composable
 fun BridgeApp(
     model: BridgeViewModel,
+    darkTheme: Boolean,
+    onThemeChange: (Boolean) -> Unit,
     backHandler: @Composable (Boolean, () -> Unit) -> Unit = { _, _ -> },
 ) {
     val state: ClientState by model.state.collectAsState()
     val canGoBack: Boolean = state.page !is Page.Boards || state.form != null
     backHandler(canGoBack || state.submitting, model::back)
 
-    MaterialTheme(colorScheme = Colors) {
+    val colors = if (darkTheme) DarkColors else LightColors
+    MaterialTheme(colorScheme = colors, shapes = BridgeShapes) {
         Scaffold(
-            containerColor = Paper,
-            topBar = { Header(canGoBack, state.submitting, model::back, model::openConnection) },
+            containerColor = colors.background,
+            topBar = { Header(canGoBack, state.submitting, model::back) { model.openConnection(darkTheme) } },
         ) { padding ->
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
                 key(state.page::class) {
@@ -107,7 +167,7 @@ fun BridgeApp(
                 }
             }
         }
-        ClientDialog(state, model)
+        ClientDialog(state, model, onThemeChange)
     }
 }
 
@@ -116,9 +176,10 @@ private fun Header(
     canGoBack: Boolean,
     busy: Boolean,
     back: () -> Unit,
-    connect: () -> Unit,
+    openSettings: () -> Unit,
 ) {
-    Surface(color = Colors.surface, shadowElevation = 2.dp) {
+    val buttonColors = ButtonDefaults.textButtonColors(contentColor = Color.White, disabledContentColor = PaleBlue)
+    Surface(color = Navy, contentColor = Color.White, shadowElevation = 3.dp) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Row(
                 Modifier
@@ -130,12 +191,12 @@ private fun Header(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (canGoBack) {
-                    TextButton(onClick = back, enabled = !busy) { Text("‹ Назад") }
+                    TextButton(onClick = back, enabled = !busy, colors = buttonColors) { Text("‹ Назад") }
                 } else {
                     SuitBadge()
                 }
                 Text("Протоколы бриджа", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                TextButton(onClick = connect, enabled = !busy) { Text("Сервер") }
+                TextButton(onClick = openSettings, enabled = !busy, colors = buttonColors) { Text("Настройки") }
             }
         }
     }
@@ -147,29 +208,28 @@ private fun BoardsScreen(
     model: BridgeViewModel,
 ) {
     val boards: List<Board>? = page.load.value
+    val colors = MaterialTheme.colorScheme
     Hero(
         title = "Сдачи",
         description = if (boards.isNullOrEmpty()) "Электронные протоколы" else "Всего сдач: ${boards.size}",
     ) {
-        Button(
+        HeroButton(
+            label = "Новая сдача",
             onClick = model::newBoard,
-            colors =
-                androidx.compose.material3.ButtonDefaults
-                    .buttonColors(containerColor = Wash, contentColor = Felt),
             enabled = !page.load.loading && boards != null,
-        ) { Text("Новая сдача") }
+        )
     }
     SectionTitle("Список сдач", "Обновить", model::loadBoards, !page.load.loading)
     LoadNotice(page.load.loading, page.load.error, model::loadBoards)
     if (boards != null && boards.isEmpty() && !page.load.loading) {
-        PaperCard { Text("Список пуст. Нажмите «Новая сдача», чтобы добавить первую.", color = Muted) }
+        PaperCard { Text("Список пуст. Нажмите «Новая сдача», чтобы добавить первую.", color = colors.onSurfaceVariant) }
     }
     for (board in boards.orEmpty().sortedWith(compareByDescending<Board> { it.number }.thenByDescending { it.id })) {
         Surface(
             onClick = { model.openBoard(board) },
             shape = CardShape,
-            color = Colors.surface,
-            border = BorderStroke(1.dp, Line),
+            color = colors.surface,
+            border = BorderStroke(1.dp, colors.outlineVariant),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Row(
@@ -180,9 +240,9 @@ private fun BoardsScreen(
                 SuitBadge()
                 Column(Modifier.weight(1f)) {
                     Text("Сдача №${board.number}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text(boardDetails(board), style = MaterialTheme.typography.bodyMedium, color = Muted)
+                    Text(boardDetails(board), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 }
-                Text("›", color = Felt, style = MaterialTheme.typography.headlineSmall)
+                Text("›", color = colors.primary, style = MaterialTheme.typography.headlineSmall)
             }
         }
     }
@@ -195,18 +255,21 @@ private fun ScorecardScreen(
     model: BridgeViewModel,
 ) {
     val protocol: Protocol? = page.load.value
-    Hero("Сдача №${page.board.number}", boardDetails(page.board)) {
+    Hero("Сдача №${page.board.number}", boardDetails(page.board), accent = MaterialTheme.colorScheme.secondary) {
+        val contentColor = LocalContentColor.current
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
+            HeroButton(
+                label = "Расклад и минимакс",
                 onClick = { model.openAnalysis(page.board) },
-                colors = ButtonDefaults.buttonColors(containerColor = Wash, contentColor = Felt),
                 enabled = protocol != null,
-            ) { Text("Расклад и минимакс") }
-            OutlinedButton(
+            )
+            WarningButton(
+                label = "Удалить сдачу",
                 onClick = { model.requestDeletion() },
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Wash),
-                border = BorderStroke(1.dp, Wash),
-            ) { Text("Удалить сдачу") }
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = contentColor),
+                border = BorderStroke(1.dp, contentColor.copy(alpha = 0.65f)),
+                contentPadding = ButtonDefaults.ContentPadding,
+            )
         }
     }
     SectionTitle("Протокол", "Обновить", model::refreshProtocol, !page.load.loading)
@@ -224,7 +287,7 @@ private fun ScorecardScreen(
         Notice("Список игроков пуст. Добавьте игрока через API и обновите протокол.")
     }
     if (protocol.entries.isEmpty()) {
-        PaperCard { Text("Результатов пока нет.", color = Muted) }
+        PaperCard { Text("Результатов пока нет.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
     for (scored in protocol.entries.sortedBy { it.entry.writer.fullName }) {
         EntryRow(
@@ -244,15 +307,16 @@ private fun EntryRow(
     delete: () -> Unit,
 ) {
     val entry: Entry = scored.entry
+    val colors = MaterialTheme.colorScheme
     PaperCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(entry.writer.fullName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(coloredSuits(entryDetails(entry)), color = Muted, style = MaterialTheme.typography.bodyMedium)
+                Text(coloredSuits(entryDetails(entry)), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text(signed(entry.points), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Felt)
-                Text("очки", style = MaterialTheme.typography.labelMedium, color = Muted)
+                Text(signed(entry.points), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("очки", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -260,7 +324,11 @@ private fun EntryRow(
             Box(Modifier.weight(1f))
             FlowRow(horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = edit) { Text("Исправить") }
-                TextButton(onClick = delete) { Text("Удалить", color = MaterialTheme.colorScheme.error) }
+                WarningButton(
+                    label = "Удалить",
+                    onClick = delete,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                )
             }
         }
     }
@@ -270,15 +338,66 @@ private fun EntryRow(
 fun Hero(
     title: String,
     description: String,
+    accent: Color = MaterialTheme.colorScheme.primary,
     actions: @Composable () -> Unit = {},
 ) {
-    Surface(color = Felt, contentColor = Color.White, shape = CardShape, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Surface(color = accent, contentColor = contentColorFor(accent), shape = CardShape, modifier = Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.background(Brush.horizontalGradient(listOf(lerp(accent, Navy, 0.3f), accent))).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            if (description.isNotEmpty()) Text(description, color = Wash, style = MaterialTheme.typography.bodyMedium)
+            if (description.isNotEmpty()) Text(description, style = MaterialTheme.typography.bodyMedium)
             actions()
         }
     }
+}
+
+@Composable
+private fun HeroButton(
+    label: String,
+    onClick: () -> Unit,
+    enabled: Boolean,
+) {
+    val colors = MaterialTheme.colorScheme
+    val contentColor = LocalContentColor.current
+    Button(
+        onClick = onClick,
+        colors =
+            ButtonDefaults.buttonColors(
+                containerColor = colors.surface,
+                contentColor = colors.onSurface,
+                disabledContainerColor = contentColor.copy(alpha = 0.18f),
+                disabledContentColor = contentColor.copy(alpha = 0.8f),
+            ),
+        enabled = enabled,
+    ) { Text(label) }
+}
+
+@Composable
+internal fun WarningButton(
+    label: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    colors: ButtonColors = ButtonDefaults.textButtonColors(),
+    border: BorderStroke? = null,
+    contentPadding: PaddingValues = ButtonDefaults.TextButtonContentPadding,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val hovered: Boolean by interactionSource.collectIsHoveredAsState()
+    val pressed: Boolean by interactionSource.collectIsPressedAsState()
+    val highlighted: Boolean = enabled && (hovered || pressed)
+    val scheme = MaterialTheme.colorScheme
+    val highlightColor: Color = if (colors.containerColor == scheme.error) scheme.onErrorContainer else scheme.error
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        colors = if (highlighted) colors.copy(containerColor = highlightColor, contentColor = scheme.onError) else colors,
+        elevation = null,
+        border = border,
+        contentPadding = contentPadding,
+        interactionSource = interactionSource,
+    ) { Text(label) }
 }
 
 @Composable
@@ -296,7 +415,8 @@ fun SectionTitle(
 
 @Composable
 fun PaperCard(content: @Composable ColumnScope.() -> Unit) {
-    Surface(Modifier.fillMaxWidth(), shape = CardShape, color = Colors.surface, border = BorderStroke(1.dp, Line)) {
+    val colors = MaterialTheme.colorScheme
+    Surface(Modifier.fillMaxWidth(), shape = CardShape, color = colors.surface, border = BorderStroke(1.dp, colors.outlineVariant)) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
     }
 }
@@ -330,7 +450,7 @@ fun Notice(
 fun Busy(message: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-        Text(message, color = Muted, style = MaterialTheme.typography.bodyMedium)
+        Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -346,15 +466,17 @@ fun LoadNotice(
 
 @Composable
 private fun SuitBadge() {
-    Box(Modifier.size(40.dp).background(Wash, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(40.dp).background(PaleBlue, MaterialTheme.shapes.small), contentAlignment = Alignment.Center) {
         Text(coloredSuits(Strain.S.label), style = MaterialTheme.typography.headlineSmall)
     }
 }
 
 @Composable
 fun Tag(label: String) {
-    val shape = RoundedCornerShape(8.dp)
-    Text(label, Modifier.background(Wash, shape).border(1.dp, Line, shape).padding(horizontal = 9.dp, vertical = 5.dp), color = Felt)
+    val scheme = MaterialTheme.colorScheme
+    Surface(shape = MaterialTheme.shapes.small, color = scheme.tertiaryContainer, contentColor = scheme.onTertiaryContainer) {
+        Text(label, Modifier.padding(horizontal = 10.dp, vertical = 5.dp), style = MaterialTheme.typography.labelLarge)
+    }
 }
 
 private fun boardDetails(board: Board): String {

@@ -1,6 +1,10 @@
 package thor.bridgeclient
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -11,22 +15,41 @@ import androidx.compose.ui.text.withStyle
 
 private const val TEXT_PRESENTATION = '\uFE0E'
 
-private val SuitColors: Map<Char, Color> =
+private val LightSuitStyles: Map<Char, SpanStyle> =
     mapOf(
-        Strain.C.label.single() to Color(0xFF79502A),
-        Strain.D.label.single() to Color(0xFFB65300),
-        Strain.S.label.single() to Color.Black,
-        Strain.H.label.single() to Color(0xFFC52D3C),
+        Strain.C.label.single() to SpanStyle(color = Color(0xFF79502A)),
+        Strain.D.label.single() to SpanStyle(color = Color(0xFFB65300)),
+        Strain.S.label.single() to SpanStyle(color = Color.Black),
+        Strain.H.label.single() to SpanStyle(color = Color(0xFFC52D3C)),
+    )
+private val DarkSuitStyles: Map<Char, SpanStyle> =
+    mapOf(
+        Strain.C.label.single() to SpanStyle(color = Color(0xFFD3A06D)),
+        Strain.D.label.single() to SpanStyle(color = Color(0xFFFFAA5B)),
+        Strain.S.label.single() to SpanStyle(color = Color.Black, shadow = Shadow(color = Color(0xFFBCC7DA), blurRadius = 3f)),
+        Strain.H.label.single() to SpanStyle(color = Color(0xFFFF8791)),
     )
 
-fun coloredSuits(text: String): AnnotatedString =
+@Composable
+fun coloredSuits(text: String): AnnotatedString = coloredSuits(text, if (onDarkSurface()) DarkSuitStyles else LightSuitStyles)
+
+@Composable
+internal fun themedLeadNotation(): VisualTransformation = if (onDarkSurface()) DarkLeadNotation else LeadNotation
+
+@Composable
+private fun onDarkSurface(): Boolean = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+
+private fun coloredSuits(
+    text: String,
+    styles: Map<Char, SpanStyle>,
+): AnnotatedString =
     buildAnnotatedString {
         for (character in text) {
-            val color: Color? = SuitColors[character]
-            if (color == null) {
+            val style: SpanStyle? = styles[character]
+            if (style == null) {
                 append(character)
             } else {
-                withStyle(SpanStyle(color = color)) {
+                withStyle(style) {
                     append(character)
                     append(TEXT_PRESENTATION)
                 }
@@ -34,13 +57,16 @@ fun coloredSuits(text: String): AnnotatedString =
         }
     }
 
-val LeadNotation: VisualTransformation =
+val LeadNotation: VisualTransformation = leadNotation(LightSuitStyles)
+private val DarkLeadNotation: VisualTransformation = leadNotation(DarkSuitStyles)
+
+private fun leadNotation(styles: Map<Char, SpanStyle>): VisualTransformation =
     VisualTransformation { original ->
         val suitIndex: Int = original.indexOfFirst { !it.isWhitespace() }
         val suit: Strain =
             original.getOrNull(suitIndex)?.let { Strain.fromSuitCode(it) }
                 ?: return@VisualTransformation TransformedText(original, OffsetMapping.Identity)
-        val symbol: AnnotatedString = coloredSuits(suit.label)
+        val symbol: AnnotatedString = coloredSuits(suit.label, styles)
         val displayed: AnnotatedString =
             buildAnnotatedString {
                 append(original.subSequence(0, suitIndex))
